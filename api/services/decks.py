@@ -151,7 +151,15 @@ def _is_finite_vector(vector: list[float]) -> bool:
 def _choose_ids(prompt: str, size: int, candidate_words: list[Word]) -> tuple[list[int], str]:
     allowed = {word.id for word in candidate_words}
     picked, name = _select_ids(prompt, size, candidate_words)
-    if any(word_id not in allowed for word_id in picked):
+    return _saved_ids(picked, allowed, size), name
+
+
+def _saved_ids(picked: list[int], head_ids: set[int], size: int) -> list[int]:
+    """Ids that would be stored: known, unique, and capped at ``size``.
+
+    An id outside the candidate head fails the deck.
+    """
+    if any(word_id not in head_ids for word_id in picked):
         raise DeckUnavailable
 
     chosen: list[int] = []
@@ -163,7 +171,7 @@ def _choose_ids(prompt: str, size: int, candidate_words: list[Word]) -> tuple[li
         chosen.append(word_id)
         if len(chosen) == size:
             break
-    return chosen, name
+    return chosen
 
 
 def _deck_chat_model() -> str:
