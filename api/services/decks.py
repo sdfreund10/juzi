@@ -255,13 +255,16 @@ def _save_deck(user: AbstractBaseUser, name: str, word_ids: list[int]) -> Catego
 
 
 def _available_name(user: AbstractBaseUser, base: str) -> str:
-    taken = set(Category.objects.filter(owner=user).values_list("name", flat=True))
-    if base not in taken:
+    if not _name_taken(user, base):
         return base
     number = 2
     while True:
         suffix = f" {number}"
         candidate = f"{base[: NAME_MAX_LENGTH - len(suffix)]}{suffix}"
-        if candidate not in taken:
+        if not _name_taken(user, candidate):
             return candidate
         number += 1
+
+
+def _name_taken(user: AbstractBaseUser, name: str) -> bool:
+    return Category.objects.filter(owner=user, name__iexact=name).exists()

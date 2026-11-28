@@ -431,6 +431,17 @@ def test_the_same_model_name_is_suffixed_for_one_learner_and_free_for_another(
     assert second["name"] == "Talk to parents 2"
     assert other["name"] == "Talk to parents"
 
+    lower_client = APIClient(enforce_csrf_checks=True)
+    lower_headers = _login(lower_client, alice, "s3cret-alice")
+    _, http = _patch_provider(
+        _vector_at(0, 1.0),
+        _chat_response([word.id], name="talk to parents"),
+    )
+    with http:
+        lower = _post(lower_client, lower_headers, {"prompt": "talk to their parents", "size": 20})
+    assert lower.status_code == status.HTTP_201_CREATED
+    assert lower.json()["name"] == "talk to parents 3"
+
     alice_list = APIClient(enforce_csrf_checks=True)
     alice_rows = alice_list.get(
         reverse("categories"),
