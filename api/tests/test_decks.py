@@ -175,7 +175,7 @@ def test_build_deck_requires_authentication(client: APIClient) -> None:
 
 @pytest.mark.django_db
 @KEY
-def test_build_deck_rejects_a_blank_prompt_or_a_size_outside_the_three(
+def test_build_deck_rejects_a_blank_prompt_or_a_size_outside_20_through_80(
     client: APIClient,
     alice: User,
 ) -> None:
@@ -183,7 +183,8 @@ def test_build_deck_rejects_a_blank_prompt_or_a_size_outside_the_three(
     with patch("api.services.openrouter.requests.post") as embed:
         for body in (
             {"prompt": "   ", "size": 20},
-            {"prompt": "tea", "size": 15},
+            {"prompt": "tea", "size": 19},
+            {"prompt": "tea", "size": 81},
             {"size": 20},
             {"prompt": "tea"},
         ):
@@ -374,7 +375,7 @@ def test_fewer_than_size_still_saves(client: APIClient, alice: User) -> None:
     )
     headers = _login(client, alice, "s3cret-alice")
     with http:
-        response = _post(client, headers, {"prompt": "count", "size": 40})
+        response = _post(client, headers, {"prompt": "count", "size": 80})
 
     assert response.status_code == status.HTTP_201_CREATED
     assert response.json()["name"] == "Parents"

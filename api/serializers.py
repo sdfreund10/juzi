@@ -23,8 +23,8 @@ class BuildDeckSerializer(serializers.Serializer):
     size = serializers.IntegerField()
 
     def validate_size(self, value: int) -> int:
-        if value not in (20, 40, 60):
-            raise serializers.ValidationError("Size must be 20, 40, or 60.")
+        if value < 20 or value > 80:
+            raise serializers.ValidationError("Size must be from 20 through 80.")
         return value
 
 
