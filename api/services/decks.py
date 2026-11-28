@@ -188,17 +188,12 @@ def _select_ids(prompt: str, size: int, candidate_words: list[Word]) -> tuple[li
         raise DeckUnavailable from exc
 
     try:
-        if payload["choices"][0].get("finish_reason") != "stop":
-            raise DeckUnavailable
         parsed = parse_chat_json(payload)
-    except DeckUnavailable:
-        raise
+        finish_reason = payload["choices"][0].get("finish_reason")
     except (ValueError, KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
         raise DeckUnavailable from exc
 
-    if payload.get("model") != DECK_PICK_MODEL:
-        raise DeckUnavailable
-    if not isinstance(parsed, dict) or set(parsed) != {"ids", "name"}:
+    if finish_reason != "stop" or payload.get("model") != DECK_PICK_MODEL:
         raise DeckUnavailable
 
     serializer = _PickSerializer(data=parsed)

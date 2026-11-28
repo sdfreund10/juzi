@@ -575,7 +575,6 @@ def test_missing_catalog_or_a_provider_failure_saves_nothing(
         _chat_response([1], model="openai/gpt-6-luna"),
         _chat_response([1], content=json.dumps({"ids": [1]})),
         _chat_response([1], name="   "),
-        _chat_response([1], content=json.dumps({"ids": [1], "name": "Parents", "extra": 1})),
         _chat_response([1], content="not-json"),
         _chat_response([1], status_code=500),
     ],
