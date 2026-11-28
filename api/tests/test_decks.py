@@ -25,7 +25,7 @@ from api.models import (
     WordEmbedding,
 )
 from api.services.accounts import apply_login_email
-from api.services.decks import DECK_MODEL, PROMPT_EMBED_TIMEOUT, SELECTION_TIMEOUT
+from api.services.decks import DECK_PICK_MODEL, PROMPT_EMBED_TIMEOUT, SELECTION_TIMEOUT
 from api.services.embeddings import EMBEDDING_MODEL, EMBEDDINGS_URL, embedding_source_text
 from api.services.openrouter import OPENROUTER_URL
 
@@ -100,7 +100,7 @@ def _chat_response(
     ids: list[int],
     *,
     name: str = "Parents",
-    model: str = DECK_MODEL,
+    model: str = DECK_PICK_MODEL,
     finish_reason: str = "stop",
     content: object | None = None,
     status_code: int = 200,
@@ -228,19 +228,16 @@ def test_cosine_rank_prefers_a_closer_vector_over_a_longer_one(
 
     assert response.status_code == status.HTTP_201_CREATED
     sent = provider.chat_calls[0]["json"]
-    candidates = json.loads(sent["messages"][1]["content"])["candidates"]
-    assert [item["id"] for item in candidates] == [close_low.id, close_high.id, far_long.id]
-    assert candidates[0] == {
-        "id": close_low.id,
-        "chinese": "配偶",
-        "pinyin": "pèi'ǒu",
-        "english_basic": "spouse",
-        "hsk_level": 5,
-        "topic": "Food, Cooking & Dining",
-    }
-    assert "UNIQUE EXAMPLE SENTENCE" not in sent["messages"][1]["content"]
-    assert "HSK 1" not in sent["messages"][1]["content"]
-    assert sent["model"] == DECK_MODEL
+    table = sent["messages"][1]["content"]
+    assert table.index(f"| {close_low.id} |") < table.index(f"| {close_high.id} |")
+    assert table.index(f"| {close_high.id} |") < table.index(f"| {far_long.id} |")
+    assert f"| {close_low.id} | 配偶 | spouse |" in table
+    assert "pèi'ǒu" not in table
+    assert "UNIQUE EXAMPLE SENTENCE" not in table
+    assert "HSK 1" not in table
+    assert "Food, Cooking & Dining" not in table
+    assert "hsk_level" not in sent["messages"][0]["content"]
+    assert sent["model"] == DECK_PICK_MODEL
     assert sent["provider"] == {"allow_fallbacks": False}
     assert "at most 20" in sent["messages"][0]["content"]
     assert "short English name" in sent["messages"][0]["content"]
@@ -274,8 +271,8 @@ def test_a_learner_deck_title_is_not_sent_as_the_topic(
 
     assert response.status_code == status.HTTP_201_CREATED
     sent = provider.chat_calls[0]["json"]["messages"][1]["content"]
-    candidates = json.loads(sent)["candidates"]
-    assert candidates[0]["topic"] == topic.name
+    assert f"| {word.id} | 父母 | parents |" in sent
+    assert topic.name not in sent
     assert theirs.name not in sent
 
 
@@ -304,13 +301,12 @@ def test_skipped_rows_never_reach_the_candidate_list(client: APIClient, alice: U
         response = _post(client, headers, {"prompt": "keep one", "size": 20})
 
     assert response.status_code == status.HTTP_201_CREATED
-    candidates = json.loads(provider.chat_calls[0]["json"]["messages"][1]["content"])["candidates"]
-    sent_ids = [item["id"] for item in candidates]
-    assert kept.id in sent_ids
-    assert stale.id in sent_ids
-    assert other_model.id not in sent_ids
-    assert archived.id not in sent_ids
-    assert zero.id not in sent_ids
+    table = provider.chat_calls[0]["json"]["messages"][1]["content"]
+    assert f"| {kept.id} |" in table
+    assert f"| {stale.id} |" in table
+    assert f"| {other_model.id} |" not in table
+    assert f"| {archived.id} |" not in table
+    assert f"| {zero.id} |" not in table
 
 
 @pytest.mark.django_db
@@ -495,8 +491,8 @@ def test_the_model_name_collapses_whitespace_and_the_embedding_uses_the_stripped
     assert response.status_code == status.HTTP_201_CREATED
     assert response.json()["name"] == "Visiting the parents"
     assert provider.embed_calls[0]["json"]["input"] == ["meet   their\nparents"]
-    situation = json.loads(provider.chat_calls[0]["json"]["messages"][1]["content"])["situation"]
-    assert situation == "meet   their\nparents"
+    message = provider.chat_calls[0]["json"]["messages"][1]["content"]
+    assert message.startswith("meet   their\nparents\n")
 
 
 @pytest.mark.django_db
