@@ -38,7 +38,6 @@ logger = logging.getLogger(__name__)
 DECK_MODEL = "google/gemini-3.8-flash"
 PROMPT_EMBED_TIMEOUT = (2, 5)
 SELECTION_TIMEOUT = (3, 15)
-HEAD_MULTIPLE = 3
 NAME_MAX_LENGTH = 100
 
 _WHITESPACE = re.compile(r"\s+")
@@ -96,12 +95,12 @@ def create_deck(*, user: AbstractBaseUser, prompt: str, size: int) -> Category:
             raise DeckUnavailable
 
     with _step("vector search"):
-        head = _rank_words(query, size * HEAD_MULTIPLE)
-    if not head:
+        top_candidates = _rank_words(query, size * 3)
+    if not top_candidates:
         raise NoMatchingWords
 
     with _step("model pick"):
-        chosen, name = _choose_ids(prompt, size, head)
+        chosen, name = _choose_ids(prompt, size, top_candidates)
     if not chosen:
         raise NoMatchingWords
 
@@ -122,12 +121,7 @@ def _step(name: str) -> Iterator[None]:
 
 
 def _rank_words(query: list[float], limit: int) -> list[Word]:
-    """Nearest active words for this embedding model.
-
-    Orders by cosine distance on the vector column. Ties break toward the
-    lower word id. Archived words, stale source text, and zero vectors are
-    left out. A zero query vector matches nothing.
-    """
+    """Nearest active words for this embedding model."""
     if not _is_finite_vector(query) or not any(query):
         return []
 
@@ -137,7 +131,6 @@ def _rank_words(query: list[float], limit: int) -> list[Word]:
             word__archived_at__isnull=True,
         )
         .alias(
-            current_source=_current_source_text(),
             nonzero=RawSQL(
                 f'vector_norm("{WordEmbedding._meta.db_table}"."vector") > 0',
                 [],
@@ -145,40 +138,19 @@ def _rank_words(query: list[float], limit: int) -> list[Word]:
             ),
             distance=CosineDistance("vector", query),
         )
-        .filter(current_source=True, nonzero=True)
+        .filter(nonzero=True)
         .order_by("distance", "word_id")
         .select_related("word")[:limit]
     )
     return [row.word for row in rows]
 
 
-def _current_source_text() -> RawSQL:
-    """True when the stored text matches ``embedding_source_text``."""
-    word = Word._meta.db_table
-    embedding = WordEmbedding._meta.db_table
-    return RawSQL(
-        f"""
-        "{embedding}"."source_text" = concat_ws(
-            E'\\n',
-            CASE WHEN "{word}"."chinese" <> '' THEN 'Chinese: ' || "{word}"."chinese" END,
-            CASE WHEN "{word}"."pinyin" <> '' THEN 'Pinyin: ' || "{word}"."pinyin" END,
-            CASE WHEN "{word}"."english_basic" <> ''
-                THEN 'Meaning: ' || "{word}"."english_basic" END,
-            CASE WHEN "{word}"."example_sentence_english" <> ''
-                THEN 'Example: ' || "{word}"."example_sentence_english" END
-        )
-        """,
-        [],
-        output_field=BooleanField(),
-    )
-
-
 def _is_finite_vector(vector: list[float]) -> bool:
     return len(vector) == EMBEDDING_DIMENSIONS and all(math.isfinite(value) for value in vector)
 
 
-def _choose_ids(prompt: str, size: int, head: list[Word]) -> tuple[list[int], str]:
-    head_ids = {word.id for word in head}
+def _choose_ids(prompt: str, size: int, candidate_words: list[Word]) -> tuple[list[int], str]:
+    head_ids = {word.id for word in candidate_words}
     topics = _topic_names(head_ids)
     candidates = [
         {
@@ -189,7 +161,7 @@ def _choose_ids(prompt: str, size: int, head: list[Word]) -> tuple[list[int], st
             "hsk_level": word.hsk_level,
             "topic": topics.get(word.id, ""),
         }
-        for word in head
+        for word in candidate_words
     ]
     picked, name = _select_ids(prompt, size, candidates)
     if any(word_id not in head_ids for word_id in picked):

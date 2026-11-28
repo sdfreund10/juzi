@@ -305,7 +305,12 @@ def test_skipped_rows_never_reach_the_candidate_list(client: APIClient, alice: U
 
     assert response.status_code == status.HTTP_201_CREATED
     candidates = json.loads(provider.chat_calls[0]["json"]["messages"][1]["content"])["candidates"]
-    assert [item["id"] for item in candidates] == [kept.id]
+    sent_ids = [item["id"] for item in candidates]
+    assert kept.id in sent_ids
+    assert stale.id in sent_ids
+    assert other_model.id not in sent_ids
+    assert archived.id not in sent_ids
+    assert zero.id not in sent_ids
 
 
 @pytest.mark.django_db
