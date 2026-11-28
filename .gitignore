@@ -233,7 +233,11 @@ __marimo__/
 .streamlit/secrets.toml
 
 
-.cursor
+# Local Cursor state. Cloud Agent config is committed.
+.cursor/*
+!.cursor/environment.json
+!.cursor/cloud-install.sh
+!.cursor/cloud-start.sh
 
 # Local agent scratchpad (not checked in; fold durable lessons into AGENTS.md)
 .agents/Memories.md
