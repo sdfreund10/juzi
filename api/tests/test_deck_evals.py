@@ -13,10 +13,10 @@ included, every unrelated card excluded, and the name when the case has one.
 The misses are reported together. A pass still requires both rates at 0, the
 required size, and a fitting name when the case checks it.
 
-CI does not run these cases (``pytest -m "not deck_eval"``). Run them locally
-with the key in the environment or ``.env``:
+A normal pytest run leaves these cases out. Opt in, with the key in the
+environment or ``.env``:
 
-    uv run pytest api/tests/test_deck_evals.py -m deck_eval
+    uv run pytest -m deck_eval
 """
 
 from __future__ import annotations
@@ -155,7 +155,7 @@ def _live(reason: str):
     return pytest.mark.skipif(missing, reason=reason)
 
 
-live = _live("Set OPENROUTER_API_KEY, then: uv run pytest api/tests/test_deck_evals.py")
+live = _live("Set OPENROUTER_API_KEY, then: uv run pytest -m deck_eval")
 
 
 def cards_from(*groups: tuple[tuple[Row, ...], bool]) -> list[Card]:
