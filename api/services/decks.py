@@ -14,6 +14,7 @@ import time
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 
+from django.conf import settings
 from django.contrib.auth.models import AbstractBaseUser
 from django.db import transaction
 from django.db.models import BooleanField
@@ -33,7 +34,7 @@ from api.services.openrouter import (
 
 logger = logging.getLogger(__name__)
 
-DECK_PICK_MODEL = "google/gemini-3.8-flash"
+DECK_PICK_MODEL = "openai/gpt-5.6-luna"
 PROMPT_EMBED_TIMEOUT = (2, 5)
 SELECTION_TIMEOUT = (3, 15)
 NAME_MAX_LENGTH = 100
@@ -165,13 +166,20 @@ def _choose_ids(prompt: str, size: int, candidate_words: list[Word]) -> tuple[li
     return chosen, name
 
 
+def _deck_chat_model() -> str:
+    """Chat model for a deck pick. A blank setting keeps the product model."""
+    configured = settings.DECK_PICK_MODEL.strip()
+    return configured or DECK_PICK_MODEL
+
+
 def _select_ids(prompt: str, size: int, candidate_words: list[Word]) -> tuple[list[int], str]:
+    model = _deck_chat_model()
     logger.info("deck candidates: %s", _id_list(word.id for word in candidate_words))
     try:
         payload = post_json(
             OPENROUTER_URL,
             {
-                "model": DECK_PICK_MODEL,
+                "model": model,
                 "messages": [
                     {"role": "system", "content": _selection_prompt(size)},
                     {
@@ -193,7 +201,7 @@ def _select_ids(prompt: str, size: int, candidate_words: list[Word]) -> tuple[li
     except (ValueError, KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
         raise DeckUnavailable from exc
 
-    if finish_reason != "stop" or payload.get("model") != DECK_PICK_MODEL:
+    if finish_reason != "stop" or payload.get("model") != model:
         raise DeckUnavailable
 
     serializer = _PickSerializer(data=parsed)
