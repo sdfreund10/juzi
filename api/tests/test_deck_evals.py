@@ -432,9 +432,7 @@ def test_sixty_card_request_drops_most_poor_matches() -> None:
         ),
     ],
 )
-def test_the_deck_name_condenses_the_prompt(
-    label, prompt, hints, belonging, outsiders
-) -> None:
+def test_the_deck_name_condenses_the_prompt(label, prompt, hints, belonging, outsiders) -> None:
     _selected, name, belonging_score, outsider_score = run_case(
         label, prompt, 20, belonging, outsiders
     )
