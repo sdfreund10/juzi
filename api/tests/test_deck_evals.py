@@ -3,9 +3,10 @@
 Each case calls ``_select_ids`` and keeps the ids ``_saved_ids`` would store.
 Nothing is written to the database. The literal system prompt is not read.
 
-Latency is the wall time of that pick. ``belonging`` is the share of belonging
-cards the pick kept. ``outsiders`` is the share of outsider cards the pick left
-out. 1.0 is a perfect score on either rate.
+Each case shows the latency from its ``deck pick`` log. The scoreboard ends
+with the total of those latencies and the total logged cost. ``belonging`` is
+the share of belonging cards the pick kept. ``outsiders`` is the share of
+outsider cards the pick left out. 1.0 is a perfect score on either rate.
 
 A normal pytest run leaves these cases out. Opt in, with the key in the
 environment or ``.env``:
@@ -17,8 +18,10 @@ Set ``DECK_EVAL_MODEL`` to score a different OpenRouter model than the app defau
 
 from __future__ import annotations
 
+import logging
 import os
 import random
+import re
 import time
 from dataclasses import dataclass
 
@@ -223,6 +226,8 @@ class Scenario:
     selected: int
     latency_s: float
     name: str
+    cost: float | None = None
+    logged: bool = False
     passed: bool | None = None
     failure: str = ""
 
@@ -272,6 +277,7 @@ class _DeckEvalReporter:
             )
             if row.failure:
                 reporter.write_line(f"      {row.failure}", red=True)
+        reporter.write_line(_total_line(RESULTS))
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -280,6 +286,117 @@ def _report_deck_evals(request):
     if not manager.has_plugin("deck-eval-report"):
         manager.register(_DeckEvalReporter(), "deck-eval-report")
     yield
+
+
+_PICK_LOG = re.compile(r"^deck pick(?: failed)? (?P<seconds>\d+\.\d{3})s cost=(?P<cost>\S+)$")
+
+
+def _logged_pick(messages: list[str]) -> tuple[float, float | None] | None:
+    """Last pick log, as seconds and a dollar cost. Missing cost is None."""
+    found: tuple[float, float | None] | None = None
+    for message in messages:
+        match = _PICK_LOG.fullmatch(message)
+        if match is None:
+            continue
+        raw = match.group("cost")
+        cost = None if raw == "absent" else float(raw)
+        found = (float(match.group("seconds")), cost)
+    return found
+
+
+def _total_line(rows: list[Scenario]) -> str:
+    """Sum the latency and cost the pick already logged."""
+    logged = [row for row in rows if row.logged]
+    if not logged:
+        return "total  latency absent  cost absent"
+    latency = sum(row.latency_s for row in logged)
+    known = [row.cost for row in logged if row.cost is not None]
+    absent = sum(row.cost is None for row in logged)
+    if not known:
+        cost = "absent"
+    elif absent:
+        cost = f"${sum(known):.6f} ({absent} absent)"
+    else:
+        cost = f"${sum(known):.6f}"
+    return f"total  {latency:.3f}s  cost {cost}"
+
+
+class _PickMessages(logging.Handler):
+    def __init__(self) -> None:
+        super().__init__(level=logging.INFO)
+        self.messages: list[str] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.messages.append(record.getMessage())
+
+
+class _PickLog:
+    def __init__(self) -> None:
+        self.logged: tuple[float, float | None] | None = None
+
+
+def _select_logged(
+    prompt: str,
+    size: int,
+    words: list[Word],
+    pick_log: _PickLog,
+) -> tuple[list[int], str]:
+    logger = logging.getLogger("api.services.decks")
+    handler = _PickMessages()
+    previous = logger.level
+    logger.setLevel(logging.INFO)
+    logger.addHandler(handler)
+    try:
+        return _select_ids(prompt, size, words)
+    finally:
+        logger.removeHandler(handler)
+        logger.setLevel(previous)
+        pick_log.logged = _logged_pick(handler.messages)
+
+
+def _record_pick(
+    label: str,
+    belonging: list[Card],
+    outsiders: list[Card],
+    *,
+    selected: list[int],
+    name: str,
+    elapsed: float,
+    logged: tuple[float, float | None] | None,
+    failure: str = "",
+) -> tuple[float, float]:
+    belonging_ids = {card.id for card in belonging}
+    outsider_ids = {card.id for card in outsiders}
+    chosen = set(selected)
+    if failure:
+        belonging_score = 0.0
+        outsider_score = 0.0
+        belonging_kept = 0
+        outsiders_left_out = 0
+    else:
+        belonging_score, outsider_score = score_pick(belonging_ids, outsider_ids, selected)
+        belonging_kept = len(chosen & belonging_ids)
+        outsiders_left_out = len(outsider_ids - chosen)
+    latency_s, cost = logged if logged is not None else (elapsed, None)
+    RESULTS.append(
+        Scenario(
+            label=label,
+            belonging=belonging_score,
+            outsiders=outsider_score,
+            belonging_kept=belonging_kept,
+            belonging_total=len(belonging),
+            outsiders_left_out=outsiders_left_out,
+            outsiders_total=len(outsiders),
+            selected=len(selected),
+            latency_s=latency_s,
+            name=name,
+            cost=cost,
+            logged=logged is not None,
+            passed=False if failure else None,
+            failure=failure,
+        )
+    )
+    return belonging_score, outsider_score
 
 
 def run_case(
@@ -295,47 +412,34 @@ def run_case(
     for card_id, card in enumerate(deck, start=1):
         card.id = card_id
 
+    pick_log = _PickLog()
+    words = [_candidate(card) for card in deck]
     started = time.perf_counter()
     try:
-        returned, name = _select_ids(prompt, size, [_candidate(card) for card in deck])
+        returned, name = _select_logged(prompt, size, words, pick_log)
         selected = _saved_ids(returned, {card.id for card in deck}, size)
     except DeckUnavailable as exc:
         elapsed = time.perf_counter() - started
-        RESULTS.append(
-            Scenario(
-                label=label,
-                belonging=0.0,
-                outsiders=0.0,
-                belonging_kept=0,
-                belonging_total=len(belonging),
-                outsiders_left_out=0,
-                outsiders_total=len(outsiders),
-                selected=0,
-                latency_s=elapsed,
-                name="",
-                passed=False,
-                failure=f"deck unavailable after {elapsed:.3f}s",
-            )
+        _record_pick(
+            label,
+            belonging,
+            outsiders,
+            selected=[],
+            name="",
+            elapsed=elapsed,
+            logged=pick_log.logged,
+            failure=f"deck unavailable after {elapsed:.3f}s",
         )
         raise AssertionError(f"deck eval case={label} failed after {elapsed:.3f}s") from exc
     elapsed = time.perf_counter() - started
-    belonging_ids = {card.id for card in belonging}
-    outsider_ids = {card.id for card in outsiders}
-    belonging_score, outsider_score = score_pick(belonging_ids, outsider_ids, selected)
-    chosen = set(selected)
-    RESULTS.append(
-        Scenario(
-            label=label,
-            belonging=belonging_score,
-            outsiders=outsider_score,
-            belonging_kept=len(chosen & belonging_ids),
-            belonging_total=len(belonging_ids),
-            outsiders_left_out=len(outsider_ids - chosen),
-            outsiders_total=len(outsider_ids),
-            selected=len(selected),
-            latency_s=elapsed,
-            name=name,
-        )
+    belonging_score, outsider_score = _record_pick(
+        label,
+        belonging,
+        outsiders,
+        selected=selected,
+        name=name,
+        elapsed=elapsed,
+        logged=pick_log.logged,
     )
     return selected, name, belonging_score, outsider_score
 
@@ -358,6 +462,52 @@ def test_score_rewards_kept_belonging_cards_and_skipped_outsiders() -> None:
     belonging, outsiders = score_pick({1, 2}, {3}, [])
     assert belonging == 0.0
     assert outsiders == 1.0
+
+
+def _logged_row(latency_s: float, cost: float | None = None, *, logged: bool = True) -> Scenario:
+    return Scenario(
+        label="size-20",
+        belonging=1.0,
+        outsiders=1.0,
+        belonging_kept=20,
+        belonging_total=20,
+        outsiders_left_out=10,
+        outsiders_total=10,
+        selected=20,
+        latency_s=latency_s,
+        name="Food",
+        cost=cost,
+        logged=logged,
+    )
+
+
+def test_pick_log_reads_the_logged_latency_and_cost() -> None:
+    assert _logged_pick(["deck candidates: 1,2", "deck pick 1.250s cost=0.000123"]) == (
+        1.25,
+        0.000123,
+    )
+    assert _logged_pick(
+        ["deck pick 0.100s cost=0.000001", "deck pick failed 0.250s cost=absent"]
+    ) == (0.25, None)
+    assert _logged_pick(["deck returned: name=Food ids=1,2"]) is None
+
+
+def test_scoreboard_totals_logged_latency_and_cost() -> None:
+    rows = [_logged_row(1.25, 0.0001), _logged_row(0.5, 0.0002)]
+    assert _total_line(rows) == "total  1.750s  cost $0.000300"
+
+
+def test_scoreboard_total_marks_a_missing_cost() -> None:
+    mixed = [_logged_row(1.0, 0.0001), _logged_row(0.25, None)]
+    assert _total_line(mixed) == "total  1.250s  cost $0.000100 (1 absent)"
+    missing = [_logged_row(1.2, None), _logged_row(0.3, None)]
+    assert _total_line(missing) == "total  1.500s  cost absent"
+
+
+def test_scoreboard_total_is_absent_without_a_pick_log() -> None:
+    assert _total_line([_logged_row(4.0, 9.0, logged=False)]) == (
+        "total  latency absent  cost absent"
+    )
 
 
 def test_name_check_accepts_a_short_hint_and_rejects_the_prompt() -> None:
