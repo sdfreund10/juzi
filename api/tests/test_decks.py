@@ -193,6 +193,20 @@ def test_deck_pick_model_setting(configured: str, expected: str) -> None:
     assert name == "Tea"
 
 
+def test_a_different_returned_model_still_keeps_the_pick() -> None:
+    chat = _chat_response([7], name="Tea", model="other/resolved-model")
+    provider, http = _patch_provider(_vector_at(0, 1.0), chat)
+    with (
+        override_settings(OPENROUTER_API_KEY="test-openrouter-key", DECK_PICK_MODEL=""),
+        http,
+    ):
+        ids, name = _select_ids("tea", 20, [Word(id=7, chinese="茶", english_basic="tea")])
+
+    assert provider.chat_calls[0]["json"]["model"] == DECK_PICK_MODEL
+    assert ids == [7]
+    assert name == "Tea"
+
+
 @pytest.mark.django_db
 def test_build_deck_requires_authentication(client: APIClient) -> None:
     headers = _csrf_headers(client)
@@ -601,7 +615,6 @@ def test_missing_catalog_or_a_provider_failure_saves_nothing(
     "chat",
     [
         _chat_response([1], finish_reason="length"),
-        _chat_response([1], model="openai/gpt-6-luna"),
         _chat_response([1], content=json.dumps({"ids": [1]})),
         _chat_response([1], name="   "),
         _chat_response([1], content="not-json"),

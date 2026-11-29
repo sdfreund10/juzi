@@ -201,7 +201,7 @@ def _select_ids(prompt: str, size: int, candidate_words: list[Word]) -> tuple[li
     except (ValueError, KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
         raise DeckUnavailable from exc
 
-    if finish_reason != "stop" or payload.get("model") != model:
+    if finish_reason != "stop":
         raise DeckUnavailable
 
     serializer = _PickSerializer(data=parsed)
