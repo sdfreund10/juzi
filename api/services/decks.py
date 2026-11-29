@@ -229,26 +229,26 @@ def _select_ids(
         raise DeckUnavailable(seconds) from exc
     seconds = time.perf_counter() - started
     cost = _usage_cost(payload)
-    logger.info(
-        "deck pick %.3fs cost=%s",
-        seconds,
-        "absent" if cost is None else f"{cost:.6f}",
-    )
 
     try:
         parsed = parse_chat_json(payload)
         finish_reason = payload["choices"][0].get("finish_reason")
     except (ValueError, KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
-        raise DeckUnavailable(seconds, cost) from exc
+        raise DeckUnavailable from exc
 
     if finish_reason != "stop":
-        raise DeckUnavailable(seconds, cost)
+        raise DeckUnavailable
 
     serializer = _PickSerializer(data=parsed)
     if not serializer.is_valid():
-        raise DeckUnavailable(seconds, cost)
+        raise DeckUnavailable
     name = _deck_title(serializer.validated_data["name"])
     ids = serializer.validated_data["ids"]
+    logger.info(
+        "deck pick %.3fs cost=%s",
+        seconds,
+        "absent" if cost is None else f"{cost:.6f}",
+    )
     logger.info("deck returned: name=%s ids=%s", name, _id_list(ids))
     return ids, name, seconds, cost
 

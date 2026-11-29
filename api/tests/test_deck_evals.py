@@ -3,8 +3,8 @@
 Each case calls ``_select_ids`` and keeps the ids ``_saved_ids`` would store.
 Nothing is written to the database. The literal system prompt is not read.
 
-Each case shows the latency and cost the pick returns. The scoreboard ends
-with the total of those latencies and the total cost. ``belonging`` is
+A finished pick shows the latency and cost it returns. The scoreboard totals
+those. A parse or validation failure is only the error. ``belonging`` is
 the share of belonging cards the pick kept. ``outsiders`` is the share of
 outsider cards the pick left out. 1.0 is a perfect score on either rate.
 
@@ -221,7 +221,7 @@ class Scenario:
     outsiders_left_out: int
     outsiders_total: int
     selected: int
-    latency_s: float
+    latency_s: float | None
     name: str
     cost: float | None = None
     passed: bool | None = None
@@ -263,17 +263,19 @@ class _DeckEvalReporter:
             mark = "PASS" if row.passed else "FAIL"
             kept = f"{row.belonging_kept}/{row.belonging_total}"
             left_out = f"{row.outsiders_left_out}/{row.outsiders_total}"
+            timing = "      " if row.latency_s is None else f"{row.latency_s:5.3f}s"
             reporter.write_line(
                 f"{mark}  {row.label:<16} "
                 f"belonging {row.belonging:.3f} kept {kept:>5}  "
                 f"outsiders {row.outsiders:.3f} left out {left_out:>5}  "
-                f"selected {row.selected:>2}  {row.latency_s:5.3f}s  {row.name}",
+                f"selected {row.selected:>2}  {timing}  {row.name}",
                 green=row.passed is True,
                 red=row.passed is not True,
             )
             if row.failure:
                 reporter.write_line(f"      {row.failure}", red=True)
-        reporter.write_line(_total_line(RESULTS))
+        if total := _total_line(RESULTS):
+            reporter.write_line(total)
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -284,11 +286,14 @@ def _report_deck_evals(request):
     yield
 
 
-def _total_line(rows: list[Scenario]) -> str:
-    """Sum the latency and cost the pick returned."""
-    latency = sum(row.latency_s for row in rows)
-    known = [row.cost for row in rows if row.cost is not None]
-    absent = sum(row.cost is None for row in rows)
+def _total_line(rows: list[Scenario]) -> str | None:
+    """Sum the latency and cost a finished pick returned."""
+    measured = [row for row in rows if row.latency_s is not None]
+    if not measured:
+        return None
+    latency = sum(row.latency_s for row in measured if row.latency_s is not None)
+    known = [row.cost for row in measured if row.cost is not None]
+    absent = sum(row.cost is None for row in measured)
     if not known:
         cost = "absent"
     elif absent:
@@ -305,7 +310,7 @@ def _record_pick(
     *,
     selected: list[int],
     name: str,
-    seconds: float,
+    seconds: float | None,
     cost: float | None,
     failure: str = "",
 ) -> tuple[float, float]:
@@ -358,32 +363,13 @@ def run_case(
     try:
         returned, name, seconds, cost = _select_ids(prompt, size, words)
     except DeckUnavailable as exc:
-        seconds = 0.0 if exc.seconds is None else exc.seconds
-        _record_pick(
-            label,
-            belonging,
-            outsiders,
-            selected=[],
-            name="",
-            seconds=seconds,
-            cost=exc.cost,
-            failure=f"deck unavailable after {seconds:.3f}s",
-        )
-        raise AssertionError(f"deck eval case={label} failed after {seconds:.3f}s") from exc
+        _record_unavailable(label, belonging, outsiders, exc)
+        raise AssertionError(_unavailable_message(label, exc)) from exc
     try:
         selected = _saved_ids(returned, {card.id for card in deck}, size)
     except DeckUnavailable as exc:
-        _record_pick(
-            label,
-            belonging,
-            outsiders,
-            selected=[],
-            name=name,
-            seconds=seconds,
-            cost=cost,
-            failure=f"deck unavailable after {seconds:.3f}s",
-        )
-        raise AssertionError(f"deck eval case={label} failed after {seconds:.3f}s") from exc
+        _record_unavailable(label, belonging, outsiders, exc, name=name)
+        raise AssertionError(_unavailable_message(label, exc)) from exc
     belonging_score, outsider_score = _record_pick(
         label,
         belonging,
@@ -416,7 +402,45 @@ def test_score_rewards_kept_belonging_cards_and_skipped_outsiders() -> None:
     assert outsiders == 1.0
 
 
-def _row(latency_s: float, cost: float | None = None) -> Scenario:
+def _unavailable_message(label: str, exc: DeckUnavailable) -> str:
+    if exc.seconds is None:
+        return f"deck eval case={label} failed: deck unavailable"
+    return f"deck eval case={label} failed after {exc.seconds:.3f}s"
+
+
+def _record_unavailable(
+    label: str,
+    belonging: list[Card],
+    outsiders: list[Card],
+    exc: DeckUnavailable,
+    *,
+    name: str = "",
+) -> None:
+    if exc.seconds is None:
+        _record_pick(
+            label,
+            belonging,
+            outsiders,
+            selected=[],
+            name=name,
+            seconds=None,
+            cost=None,
+            failure="deck unavailable",
+        )
+        return
+    _record_pick(
+        label,
+        belonging,
+        outsiders,
+        selected=[],
+        name=name,
+        seconds=exc.seconds,
+        cost=exc.cost,
+        failure=f"deck unavailable after {exc.seconds:.3f}s",
+    )
+
+
+def _row(latency_s: float | None, cost: float | None = None) -> Scenario:
     return Scenario(
         label="size-20",
         belonging=1.0,
@@ -448,6 +472,12 @@ def test_a_failed_pick_records_the_timing_the_pick_returned(monkeypatch) -> None
         assert row.cost is None
     finally:
         RESULTS.clear()
+
+
+def test_scoreboard_total_skips_a_parse_or_validation_failure() -> None:
+    rows = [_row(1.25, 0.0001), _row(None)]
+    assert _total_line(rows) == "total  1.250s  cost $0.000100"
+    assert _total_line([_row(None)]) is None
 
 
 def test_scoreboard_totals_returned_latency_and_cost() -> None:

@@ -251,6 +251,24 @@ def test_deck_pick_logs_latency_and_openrouter_cost(
     assert "test-openrouter-key" not in logged
 
 
+def test_a_bad_pick_response_raises_without_latency_or_cost(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    chat = _chat_response([7], name="Tea", content="not-json")
+    _provider, http = _patch_provider(_vector_at(0, 1.0), chat)
+    with (
+        override_settings(OPENROUTER_API_KEY="test-openrouter-key", DECK_PICK_MODEL=""),
+        caplog.at_level(logging.INFO, logger="api.services.decks"),
+        http,
+        pytest.raises(DeckUnavailable) as raised,
+    ):
+        _select_ids("tea", 20, [Word(id=7, chinese="茶", english_basic="tea")])
+
+    assert raised.value.seconds is None
+    assert raised.value.cost is None
+    assert "deck pick " not in _deck_log_text(caplog)
+
+
 def test_deck_pick_asks_openrouter_to_include_usage() -> None:
     chat = _chat_response([7], name="Tea")
     provider, http = _patch_provider(_vector_at(0, 1.0), chat)
