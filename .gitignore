@@ -234,6 +234,8 @@ __marimo__/
 
 
 .cursor
+.codex
+.impeccable
 
 # Local HSK download + card build output (not checked in)
 data/hsk/
