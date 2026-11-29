@@ -38,8 +38,8 @@ commits, pushes, and PR comment management to the developer.
    Prefer GraphQL review threads so resolved items can be filtered out. Read only
    each comment body plus the minimum file/line/URL needed to act; do not dump
    full JSON payloads into context.
-3. **Read guidance** before changing code: `AGENTS.md` only. Do not open
-   `.agents/Memories.md`.
+3. **Read guidance** before changing code: `AGENTS.md`, and `.agents/Memories.md`
+   when this branch may already have inbox lessons from earlier commits.
 4. **Size the batch** before editing. Skim all threads, estimate effort, and pick
    a small set of highest-value fixes for this pass (clear bugs and correctness
    first). Defer the rest when volume or required changes are large.
@@ -58,10 +58,10 @@ commits, pushes, and PR comment management to the developer.
 
 ## Memory updates
 
-Append durable lessons to the end of `.agents/Memories.md`:
+Append durable lessons to `.agents/Memories.md`:
 
 - Prefer short reusable rules over incident diaries.
-- Append at the end. Do not read the file back, merge, or rewrite earlier bullets.
+- Reading the inbox on this branch is fine; skip appending a near-duplicate.
 - Optional `(YYYY-MM-DD)` when date context helps.
 - Skip memory updates for one-off fixes with no lasting guidance.
 - Do not edit `AGENTS.md` to promote a memory. The memories promotion automation
