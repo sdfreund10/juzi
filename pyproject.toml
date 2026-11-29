@@ -37,7 +37,10 @@ DJANGO_SETTINGS_MODULE = "config.settings"
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
-addopts = ["-ra", "--strict-markers", "--reuse-db"]
+addopts = ["-ra", "--strict-markers", "--reuse-db", "-m", "not deck_eval"]
+markers = [
+    "deck_eval: live deck-pick eval; off unless pytest is run with -m deck_eval",
+]
 
 [tool.ruff]
 target-version = "py312"

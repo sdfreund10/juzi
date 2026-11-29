@@ -150,8 +150,16 @@ def _is_finite_vector(vector: list[float]) -> bool:
 
 def _choose_ids(prompt: str, size: int, candidate_words: list[Word]) -> tuple[list[int], str]:
     allowed = {word.id for word in candidate_words}
-    picked, name = _select_ids(prompt, size, candidate_words)
-    if any(word_id not in allowed for word_id in picked):
+    picked, name, _seconds, _cost = _select_ids(prompt, size, candidate_words)
+    return _saved_ids(picked, allowed, size), name
+
+
+def _saved_ids(picked: list[int], word_ids: set[int], size: int) -> list[int]:
+    """Ids that would be stored: known, unique, and capped at ``size``.
+
+    An id outside the candidate words fails the deck.
+    """
+    if any(word_id not in word_ids for word_id in picked):
         raise DeckUnavailable
 
     chosen: list[int] = []
@@ -163,7 +171,7 @@ def _choose_ids(prompt: str, size: int, candidate_words: list[Word]) -> tuple[li
         chosen.append(word_id)
         if len(chosen) == size:
             break
-    return chosen, name
+    return chosen
 
 
 def _deck_chat_model() -> str:
@@ -172,9 +180,26 @@ def _deck_chat_model() -> str:
     return configured or DECK_PICK_MODEL
 
 
-def _select_ids(prompt: str, size: int, candidate_words: list[Word]) -> tuple[list[int], str]:
+def _usage_cost(payload: object | None) -> float | None:
+    """Dollar cost from an OpenRouter body, or None when it has none."""
+    if not isinstance(payload, dict):
+        return None
+    usage = payload.get("usage")
+    if not isinstance(usage, dict):
+        return None
+    cost = usage.get("cost")
+    if isinstance(cost, bool) or not isinstance(cost, int | float):
+        return None
+    return float(cost)
+
+
+def _select_ids(
+    prompt: str, size: int, candidate_words: list[Word]
+) -> tuple[list[int], str, float, float | None]:
+    """Ids, deck name, pick seconds, and dollar cost. Cost is None when absent."""
     model = _deck_chat_model()
     logger.info("deck candidates: %s", _id_list(word.id for word in candidate_words))
+    started = time.perf_counter()
     try:
         payload = post_json(
             OPENROUTER_URL,
@@ -189,11 +214,16 @@ def _select_ids(prompt: str, size: int, candidate_words: list[Word]) -> tuple[li
                 ],
                 "response_format": SELECTION_SCHEMA,
                 "provider": {"allow_fallbacks": False},
+                "usage": {"include": True},
             },
             timeout=SELECTION_TIMEOUT,
         )
     except OpenRouterError as exc:
+        seconds = time.perf_counter() - started
+        logger.info("deck pick failed %.3fs cost=absent", seconds)
         raise DeckUnavailable from exc
+    seconds = time.perf_counter() - started
+    cost = _usage_cost(payload)
 
     try:
         parsed = parse_chat_json(payload)
@@ -209,8 +239,13 @@ def _select_ids(prompt: str, size: int, candidate_words: list[Word]) -> tuple[li
         raise DeckUnavailable
     name = _deck_title(serializer.validated_data["name"])
     ids = serializer.validated_data["ids"]
+    logger.info(
+        "deck pick %.3fs cost=%s",
+        seconds,
+        "absent" if cost is None else f"{cost:.6f}",
+    )
     logger.info("deck returned: name=%s ids=%s", name, _id_list(ids))
-    return ids, name
+    return ids, name, seconds, cost
 
 
 def _selection_prompt(size: int) -> str:
