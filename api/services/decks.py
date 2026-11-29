@@ -65,6 +65,11 @@ SELECTION_SCHEMA = strict_json_schema(
 class DeckUnavailable(Exception):
     """The catalog or the provider could not produce a deck. Nothing was saved."""
 
+    def __init__(self, seconds: float | None = None, cost: float | None = None) -> None:
+        super().__init__()
+        self.seconds = seconds
+        self.cost = cost
+
 
 class NoMatchingWords(Exception):
     """No retrieved id survived. Nothing was saved."""
@@ -150,7 +155,7 @@ def _is_finite_vector(vector: list[float]) -> bool:
 
 def _choose_ids(prompt: str, size: int, candidate_words: list[Word]) -> tuple[list[int], str]:
     allowed = {word.id for word in candidate_words}
-    picked, name = _select_ids(prompt, size, candidate_words)
+    picked, name, _seconds, _cost = _select_ids(prompt, size, candidate_words)
     return _saved_ids(picked, allowed, size), name
 
 
@@ -180,20 +185,23 @@ def _deck_chat_model() -> str:
     return configured or DECK_PICK_MODEL
 
 
-def _cost_text(payload: object | None) -> str:
-    """Dollar cost from an OpenRouter body, or ``absent`` when it has none."""
+def _usage_cost(payload: object | None) -> float | None:
+    """Dollar cost from an OpenRouter body, or None when it has none."""
     if not isinstance(payload, dict):
-        return "absent"
+        return None
     usage = payload.get("usage")
     if not isinstance(usage, dict):
-        return "absent"
+        return None
     cost = usage.get("cost")
     if isinstance(cost, bool) or not isinstance(cost, int | float):
-        return "absent"
-    return f"{cost:.6f}"
+        return None
+    return float(cost)
 
 
-def _select_ids(prompt: str, size: int, candidate_words: list[Word]) -> tuple[list[int], str]:
+def _select_ids(
+    prompt: str, size: int, candidate_words: list[Word]
+) -> tuple[list[int], str, float, float | None]:
+    """Ids, deck name, pick seconds, and dollar cost. Cost is None when absent."""
     model = _deck_chat_model()
     logger.info("deck candidates: %s", _id_list(word.id for word in candidate_words))
     started = time.perf_counter()
@@ -216,26 +224,33 @@ def _select_ids(prompt: str, size: int, candidate_words: list[Word]) -> tuple[li
             timeout=SELECTION_TIMEOUT,
         )
     except OpenRouterError as exc:
-        logger.info("deck pick failed %.3fs cost=absent", time.perf_counter() - started)
-        raise DeckUnavailable from exc
-    logger.info("deck pick %.3fs cost=%s", time.perf_counter() - started, _cost_text(payload))
+        seconds = time.perf_counter() - started
+        logger.info("deck pick failed %.3fs cost=absent", seconds)
+        raise DeckUnavailable(seconds) from exc
+    seconds = time.perf_counter() - started
+    cost = _usage_cost(payload)
+    logger.info(
+        "deck pick %.3fs cost=%s",
+        seconds,
+        "absent" if cost is None else f"{cost:.6f}",
+    )
 
     try:
         parsed = parse_chat_json(payload)
         finish_reason = payload["choices"][0].get("finish_reason")
     except (ValueError, KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
-        raise DeckUnavailable from exc
+        raise DeckUnavailable(seconds, cost) from exc
 
     if finish_reason != "stop":
-        raise DeckUnavailable
+        raise DeckUnavailable(seconds, cost)
 
     serializer = _PickSerializer(data=parsed)
     if not serializer.is_valid():
-        raise DeckUnavailable
+        raise DeckUnavailable(seconds, cost)
     name = _deck_title(serializer.validated_data["name"])
     ids = serializer.validated_data["ids"]
     logger.info("deck returned: name=%s ids=%s", name, _id_list(ids))
-    return ids, name
+    return ids, name, seconds, cost
 
 
 def _selection_prompt(size: int) -> str:

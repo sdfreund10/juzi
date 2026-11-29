@@ -187,7 +187,9 @@ def test_deck_pick_model_setting(configured: str, expected: str) -> None:
         override_settings(OPENROUTER_API_KEY="test-openrouter-key", DECK_PICK_MODEL=configured),
         http,
     ):
-        ids, name = _select_ids("tea", 20, [Word(id=7, chinese="茶", english_basic="tea")])
+        ids, name, _seconds, _cost = _select_ids(
+            "tea", 20, [Word(id=7, chinese="茶", english_basic="tea")]
+        )
 
     assert provider.chat_calls[0]["json"]["model"] == expected
     assert ids == [7]
@@ -201,7 +203,9 @@ def test_a_different_returned_model_still_keeps_the_pick() -> None:
         override_settings(OPENROUTER_API_KEY="test-openrouter-key", DECK_PICK_MODEL=""),
         http,
     ):
-        ids, name = _select_ids("tea", 20, [Word(id=7, chinese="茶", english_basic="tea")])
+        ids, name, _seconds, _cost = _select_ids(
+            "tea", 20, [Word(id=7, chinese="茶", english_basic="tea")]
+        )
 
     assert provider.chat_calls[0]["json"]["model"] == DECK_PICK_MODEL
     assert ids == [7]
@@ -234,9 +238,13 @@ def test_deck_pick_logs_latency_and_openrouter_cost(
         caplog.at_level(logging.INFO, logger="api.services.decks"),
         http,
     ):
-        ids, _name = _select_ids("tea", 20, [Word(id=7, chinese="茶", english_basic="tea")])
+        ids, _name, seconds, returned_cost = _select_ids(
+            "tea", 20, [Word(id=7, chinese="茶", english_basic="tea")]
+        )
 
     assert ids == [7]
+    assert seconds >= 0
+    assert returned_cost == (None if cost == "absent" else float(cost))
     logged = _deck_log_text(caplog)
     assert re.search(rf"deck pick \d+\.\d{{3}}s cost={re.escape(cost)}", logged)
     assert "You choose vocabulary cards" not in logged
@@ -258,9 +266,13 @@ def test_a_failed_deck_pick_logs_latency_without_a_cost(
         override_settings(OPENROUTER_API_KEY="test-openrouter-key"),
         caplog.at_level(logging.INFO, logger="api.services.decks"),
         patch("api.services.decks.post_json", side_effect=OpenRouterTimeout("timed out")),
-        pytest.raises(DeckUnavailable),
+        pytest.raises(DeckUnavailable) as raised,
     ):
         _select_ids("tea", 20, [Word(id=7, chinese="茶", english_basic="tea")])
+
+    assert raised.value.cost is None
+    assert raised.value.seconds is not None
+    assert raised.value.seconds >= 0
 
     logged = _deck_log_text(caplog)
     assert re.search(r"deck pick failed \d+\.\d{3}s cost=absent", logged)
