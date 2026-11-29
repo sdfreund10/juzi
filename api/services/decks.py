@@ -154,12 +154,12 @@ def _choose_ids(prompt: str, size: int, candidate_words: list[Word]) -> tuple[li
     return _saved_ids(picked, allowed, size), name
 
 
-def _saved_ids(picked: list[int], head_ids: set[int], size: int) -> list[int]:
+def _saved_ids(picked: list[int], word_ids: set[int], size: int) -> list[int]:
     """Ids that would be stored: known, unique, and capped at ``size``.
 
-    An id outside the candidate head fails the deck.
+    An id outside the candidate words fails the deck.
     """
-    if any(word_id not in head_ids for word_id in picked):
+    if any(word_id not in word_ids for word_id in picked):
         raise DeckUnavailable
 
     chosen: list[int] = []
