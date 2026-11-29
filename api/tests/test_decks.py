@@ -260,12 +260,10 @@ def test_a_bad_pick_response_raises_without_latency_or_cost(
         override_settings(OPENROUTER_API_KEY="test-openrouter-key", DECK_PICK_MODEL=""),
         caplog.at_level(logging.INFO, logger="api.services.decks"),
         http,
-        pytest.raises(DeckUnavailable) as raised,
+        pytest.raises(DeckUnavailable),
     ):
         _select_ids("tea", 20, [Word(id=7, chinese="茶", english_basic="tea")])
 
-    assert raised.value.seconds is None
-    assert raised.value.cost is None
     assert "deck pick " not in _deck_log_text(caplog)
 
 
@@ -284,13 +282,9 @@ def test_a_failed_deck_pick_logs_latency_without_a_cost(
         override_settings(OPENROUTER_API_KEY="test-openrouter-key"),
         caplog.at_level(logging.INFO, logger="api.services.decks"),
         patch("api.services.decks.post_json", side_effect=OpenRouterTimeout("timed out")),
-        pytest.raises(DeckUnavailable) as raised,
+        pytest.raises(DeckUnavailable),
     ):
         _select_ids("tea", 20, [Word(id=7, chinese="茶", english_basic="tea")])
-
-    assert raised.value.cost is None
-    assert raised.value.seconds is not None
-    assert raised.value.seconds >= 0
 
     logged = _deck_log_text(caplog)
     assert re.search(r"deck pick failed \d+\.\d{3}s cost=absent", logged)

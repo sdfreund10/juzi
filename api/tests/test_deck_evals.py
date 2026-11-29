@@ -4,7 +4,7 @@ Each case calls ``_select_ids`` and keeps the ids ``_saved_ids`` would store.
 Nothing is written to the database. The literal system prompt is not read.
 
 A finished pick shows the latency and cost it returns. The scoreboard totals
-those. A parse or validation failure is only the error. ``belonging`` is
+those. A failed pick is only the error. ``belonging`` is
 the share of belonging cards the pick kept. ``outsiders`` is the share of
 outsider cards the pick left out. 1.0 is a perfect score on either rate.
 
@@ -363,13 +363,13 @@ def run_case(
     try:
         returned, name, seconds, cost = _select_ids(prompt, size, words)
     except DeckUnavailable as exc:
-        _record_unavailable(label, belonging, outsiders, exc)
-        raise AssertionError(_unavailable_message(label, exc)) from exc
+        _record_unavailable(label, belonging, outsiders)
+        raise AssertionError(f"deck eval case={label} failed: deck unavailable") from exc
     try:
         selected = _saved_ids(returned, {card.id for card in deck}, size)
     except DeckUnavailable as exc:
-        _record_unavailable(label, belonging, outsiders, exc, name=name)
-        raise AssertionError(_unavailable_message(label, exc)) from exc
+        _record_unavailable(label, belonging, outsiders, name=name)
+        raise AssertionError(f"deck eval case={label} failed: deck unavailable") from exc
     belonging_score, outsider_score = _record_pick(
         label,
         belonging,
@@ -402,41 +402,22 @@ def test_score_rewards_kept_belonging_cards_and_skipped_outsiders() -> None:
     assert outsiders == 1.0
 
 
-def _unavailable_message(label: str, exc: DeckUnavailable) -> str:
-    if exc.seconds is None:
-        return f"deck eval case={label} failed: deck unavailable"
-    return f"deck eval case={label} failed after {exc.seconds:.3f}s"
-
-
 def _record_unavailable(
     label: str,
     belonging: list[Card],
     outsiders: list[Card],
-    exc: DeckUnavailable,
     *,
     name: str = "",
 ) -> None:
-    if exc.seconds is None:
-        _record_pick(
-            label,
-            belonging,
-            outsiders,
-            selected=[],
-            name=name,
-            seconds=None,
-            cost=None,
-            failure="deck unavailable",
-        )
-        return
     _record_pick(
         label,
         belonging,
         outsiders,
         selected=[],
         name=name,
-        seconds=exc.seconds,
-        cost=exc.cost,
-        failure=f"deck unavailable after {exc.seconds:.3f}s",
+        seconds=None,
+        cost=None,
+        failure="deck unavailable",
     )
 
 
@@ -456,11 +437,11 @@ def _row(latency_s: float | None, cost: float | None = None) -> Scenario:
     )
 
 
-def test_a_failed_pick_records_the_timing_the_pick_returned(monkeypatch) -> None:
+def test_a_failed_pick_is_only_the_error(monkeypatch) -> None:
     def fail(
         _prompt: str, _size: int, _words: list[Word]
     ) -> tuple[list[int], str, float, float | None]:
-        raise DeckUnavailable(1.25, None)
+        raise DeckUnavailable
 
     monkeypatch.setattr("api.tests.test_deck_evals._select_ids", fail)
     RESULTS.clear()
@@ -468,8 +449,9 @@ def test_a_failed_pick_records_the_timing_the_pick_returned(monkeypatch) -> None
         with pytest.raises(AssertionError, match="size-20"):
             run_case("size-20", RESTAURANT, 20, cards(FOOD[:1]), cards(POOR[:1]))
         row = RESULTS[-1]
-        assert row.latency_s == 1.25
+        assert row.latency_s is None
         assert row.cost is None
+        assert row.failure == "deck unavailable"
     finally:
         RESULTS.clear()
 

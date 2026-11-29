@@ -65,11 +65,6 @@ SELECTION_SCHEMA = strict_json_schema(
 class DeckUnavailable(Exception):
     """The catalog or the provider could not produce a deck. Nothing was saved."""
 
-    def __init__(self, seconds: float | None = None, cost: float | None = None) -> None:
-        super().__init__()
-        self.seconds = seconds
-        self.cost = cost
-
 
 class NoMatchingWords(Exception):
     """No retrieved id survived. Nothing was saved."""
@@ -226,7 +221,7 @@ def _select_ids(
     except OpenRouterError as exc:
         seconds = time.perf_counter() - started
         logger.info("deck pick failed %.3fs cost=absent", seconds)
-        raise DeckUnavailable(seconds) from exc
+        raise DeckUnavailable from exc
     seconds = time.perf_counter() - started
     cost = _usage_cost(payload)
 
