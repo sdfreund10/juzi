@@ -1,11 +1,13 @@
 # Agent Memories
 
-Durable, reusable guidance for agents working in this repo. Prefer short rules
-over incident logs. Merge or rewrite duplicates instead of appending near-copies.
-Optional `(YYYY-MM-DD)` when date context helps. Only add items with long-term value, not temporary decisions or deferred action.
+Inbox for durable lessons, not standing guidance. Standing rules live in
+`AGENTS.md`. The memories promotion automation on push to `main` is the only
+process that promotes bullets into `AGENTS.md` and clears reviewed items.
 
-Agents should read this file alongside `AGENTS.md`, and update it when a review
-or prior work yields a lesson that should guide future sessions.
+Append a new short bullet at the end of this file. Do not read the file back.
+Do not merge, dedupe, or edit earlier bullets. Optional `(YYYY-MM-DD)` when date
+context helps. Only add items with long-term value, not temporary decisions or
+deferred action.
 
 ## Code
 

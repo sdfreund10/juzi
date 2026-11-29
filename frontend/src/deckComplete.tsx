@@ -26,21 +26,21 @@ export function DeckComplete ({ scoreIncrease }: { scoreIncrease: number | null 
       <h1 class='caught-up-title'>Deck complete</h1>
       {showIncrease
         ? (
-          <div
-            class='learner-score-increase'
-            aria-live='polite'
-            aria-label={`Learner score increased by ${floored}`}
-          >
-            <p
-              class={`learner-score-increase-delta${prefersReducedMotion() ? ' instant' : ''}`}
-              onAnimationEnd={() => setShowMeta(true)}
+            <div
+              class='learner-score-increase'
+              aria-live='polite'
+              aria-label={`Learner score increased by ${floored}`}
             >
-              +{floored}
-            </p>
-            <p class={`learner-score-increase-label${showMeta ? ' visible' : ''}`}>
-              Learner score increased
-            </p>
-          </div>
+              <p
+                class={`learner-score-increase-delta${prefersReducedMotion() ? ' instant' : ''}`}
+                onAnimationEnd={() => setShowMeta(true)}
+              >
+                +{floored}
+              </p>
+              <p class={`learner-score-increase-label${showMeta ? ' visible' : ''}`}>
+                Learner score increased
+              </p>
+            </div>
           )
         : null}
       <div class='picker-actions'>

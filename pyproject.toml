@@ -27,9 +27,12 @@ package = false
 
 [dependency-groups]
 dev = [
+    "flake8>=7.3.0",
+    "ondivi>=0.7.3",
     "pytest>=9.1.1",
     "pytest-django>=4.14.0",
     "ruff>=0.16.10",
+    "wemake-python-styleguide>=1.4.0",
 ]
 
 [tool.pytest.ini_options]

@@ -97,6 +97,7 @@ npm --prefix frontend test
 # Lint / format
 uv run ruff check .
 uv run ruff format .
+uv run flake8 . --select=WPS,JUZ
 
 # Django shell
 uv run python manage.py shell
