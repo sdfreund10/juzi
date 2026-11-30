@@ -5,6 +5,7 @@ from __future__ import annotations
 from django.utils import timezone
 
 from api.models import Word, WordEmbedding
+from api.services.embedding_response import EmbeddingFailed as EmbeddingFailed
 from api.services.embedding_response import (
     embedding_failed,
     vectors_for_inputs,
