@@ -25,13 +25,9 @@ from api.models import (
     WordEmbedding,
 )
 from api.services.accounts import apply_login_email
-from api.services.decks import (
-    DECK_PICK_MODEL,
-    PROMPT_EMBED_TIMEOUT,
-    SELECTION_TIMEOUT,
-    DeckUnavailable,
-    _select_ids,
-)
+from api.services.deck_exceptions import DeckUnavailable
+from api.services.deck_pick import DECK_PICK_MODEL, SELECTION_TIMEOUT, select_ids
+from api.services.decks import PROMPT_EMBED_TIMEOUT
 from api.services.embeddings import EMBEDDING_MODEL, EMBEDDINGS_URL, embedding_source_text
 from api.services.openrouter import OPENROUTER_URL, OpenRouterTimeout
 
@@ -187,7 +183,7 @@ def test_deck_pick_model_setting(configured: str, expected: str) -> None:
         override_settings(OPENROUTER_API_KEY="test-openrouter-key", DECK_PICK_MODEL=configured),
         http,
     ):
-        ids, name, _seconds, _cost = _select_ids(
+        ids, name, _seconds, _cost = select_ids(
             "tea", 20, [Word(id=7, chinese="茶", english_basic="tea")]
         )
 
@@ -203,7 +199,7 @@ def test_a_different_returned_model_still_keeps_the_pick() -> None:
         override_settings(OPENROUTER_API_KEY="test-openrouter-key", DECK_PICK_MODEL=""),
         http,
     ):
-        ids, name, _seconds, _cost = _select_ids(
+        ids, name, _seconds, _cost = select_ids(
             "tea", 20, [Word(id=7, chinese="茶", english_basic="tea")]
         )
 
@@ -238,7 +234,7 @@ def test_deck_pick_logs_latency_and_openrouter_cost(
         caplog.at_level(logging.INFO, logger="api.services.decks"),
         http,
     ):
-        ids, _name, seconds, returned_cost = _select_ids(
+        ids, _name, seconds, returned_cost = select_ids(
             "tea", 20, [Word(id=7, chinese="茶", english_basic="tea")]
         )
 
@@ -262,7 +258,7 @@ def test_a_bad_pick_response_raises_without_latency_or_cost(
         http,
         pytest.raises(DeckUnavailable),
     ):
-        _select_ids("tea", 20, [Word(id=7, chinese="茶", english_basic="tea")])
+        select_ids("tea", 20, [Word(id=7, chinese="茶", english_basic="tea")])
 
     assert "deck pick " not in _deck_log_text(caplog)
 
@@ -271,7 +267,7 @@ def test_deck_pick_asks_openrouter_to_include_usage() -> None:
     chat = _chat_response([7], name="Tea")
     provider, http = _patch_provider(_vector_at(0, 1.0), chat)
     with override_settings(OPENROUTER_API_KEY="test-openrouter-key"), http:
-        _select_ids("tea", 20, [Word(id=7, chinese="茶", english_basic="tea")])
+        select_ids("tea", 20, [Word(id=7, chinese="茶", english_basic="tea")])
     assert provider.chat_calls[0]["json"]["usage"] == {"include": True}
 
 
@@ -281,10 +277,10 @@ def test_a_failed_deck_pick_logs_latency_without_a_cost(
     with (
         override_settings(OPENROUTER_API_KEY="test-openrouter-key"),
         caplog.at_level(logging.INFO, logger="api.services.decks"),
-        patch("api.services.decks.post_json", side_effect=OpenRouterTimeout("timed out")),
+        patch("api.services.deck_pick.post_json", side_effect=OpenRouterTimeout("timed out")),
         pytest.raises(DeckUnavailable),
     ):
-        _select_ids("tea", 20, [Word(id=7, chinese="茶", english_basic="tea")])
+        select_ids("tea", 20, [Word(id=7, chinese="茶", english_basic="tea")])
 
     logged = _deck_log_text(caplog)
     assert re.search(r"deck pick failed \d+\.\d{3}s cost=absent", logged)
