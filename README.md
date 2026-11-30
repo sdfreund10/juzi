@@ -28,7 +28,7 @@ juzi/
 ## Prerequisites
 
 - Python 3.12+ and [uv](https://github.com/astral-sh/uv)
-- Node.js `^20.19.0` or `>=22.12.0`
+- Node.js `^22.13.0` or `>=24` (required by the frontend ESLint stack)
 - PostgreSQL with pgvector (local Postgres.app, Homebrew, or Docker)
 
 ## Quick start
