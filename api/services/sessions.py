@@ -15,6 +15,7 @@ from api.services.session_unlock import (
     study_level_for_proficiency,
     unlocked_modes_for_level,
 )
+from api.services.session_words import EmptySessionError as EmptySessionError
 from api.services.session_words import (
     active_words,
     due_user_words,
