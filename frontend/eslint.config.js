@@ -23,5 +23,16 @@ export default defineConfig([
   ...neostandard({ ts: true }),
   asWarnings(unicorn.configs.recommended),
   asWarnings(effect.configs.recommended),
-  asWarnings(eslintReact.configs.recommended)
+  asWarnings(eslintReact.configs.recommended),
+  {
+    // AGENTS.md: ship the PWA as static files. Do not add vite-plugin-pwa.
+    rules: {
+      'no-restricted-imports': ['warn', {
+        paths: [{
+          name: 'vite-plugin-pwa',
+          message: 'Ship the PWA as static files. Do not add vite-plugin-pwa.'
+        }]
+      }]
+    }
+  }
 ])
