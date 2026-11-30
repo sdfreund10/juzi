@@ -38,20 +38,21 @@ if sentry_dsn := os.getenv("SENTRY_DSN"):
     )
 
 
-ALLOWED_HOSTS = [
+ALLOWED_HOSTS = tuple(
     host.strip()
     for host in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
     if host.strip()
-]
+)
 
-CSRF_TRUSTED_ORIGINS = [
-    origin.strip() for origin in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",") if origin.strip()
-]
+_CSRF_ORIGINS = os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",")
+CSRF_TRUSTED_ORIGINS = tuple(
+    origin.strip() for origin in _CSRF_ORIGINS if origin.strip()
+)
 
 
 # Application definition
 
-INSTALLED_APPS = [
+INSTALLED_APPS = (
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -61,9 +62,9 @@ INSTALLED_APPS = [
     "corsheaders",
     "rest_framework",
     "api",
-]
+)
 
-MIDDLEWARE = [
+MIDDLEWARE = (
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -73,11 +74,11 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-]
+)
 
 ROOT_URLCONF = "config.urls"
 
-TEMPLATES = [
+TEMPLATES = (
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
         "DIRS": [],
@@ -90,7 +91,7 @@ TEMPLATES = [
             ],
         },
     },
-]
+)
 
 WSGI_APPLICATION = "config.wsgi.application"
 
@@ -113,7 +114,7 @@ DATABASES["default"]["TEST"] = {
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
 
-AUTH_PASSWORD_VALIDATORS = [
+AUTH_PASSWORD_VALIDATORS = (
     {
         "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
     },
@@ -126,7 +127,7 @@ AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
     },
-]
+)
 
 
 # Internationalization
@@ -216,12 +217,12 @@ DECK_PICK_MODEL = os.getenv("DECK_PICK_MODEL", "").strip()
 
 # Maps minimum easy_streak → days until next due. Highest matching floor wins.
 # Ladder: 1 → 1 day, 3–5 → 3 days, 6–9 → 7 days, 10+ → 14 days.
-SCHEDULING_STREAK_INTERVALS: list[tuple[int, int]] = [
+SCHEDULING_STREAK_INTERVALS: tuple[tuple[int, int], ...] = (
     (1, 1),
     (3, 3),
     (6, 7),
     (10, 14),
-]
+)
 SCHEDULING_UNLOCK_EASY_COUNT = 5
 
 
@@ -246,14 +247,14 @@ REST_FRAMEWORK = {
 
 # CORS — allow the Vite/Preact dev server (credentials for session cookies)
 
-CORS_ALLOWED_ORIGINS = [
+CORS_ALLOWED_ORIGINS = tuple(
     origin.strip()
     for origin in os.getenv(
         "CORS_ALLOWED_ORIGINS",
         "http://localhost:5173,http://127.0.0.1:5173",
     ).split(",")
     if origin.strip()
-]
+)
 CORS_ALLOW_CREDENTIALS = True
 
 

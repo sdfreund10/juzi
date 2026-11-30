@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
+from types import MappingProxyType
 
 from django.contrib.auth.models import AbstractBaseUser
 from django.db import transaction
@@ -16,12 +17,14 @@ EXTRA_BAND_BONUS = Decimal("0.25")
 DEFAULT_SERIES_DAYS = 14
 MAX_SERIES_DAYS = 90
 
-BAND_WEIGHT: dict[str, Decimal] = {
-    Learner.ProficiencyLevel.NOVICE: Decimal("1"),
-    Learner.ProficiencyLevel.INTERMEDIATE: Decimal("1.25"),
-    Learner.ProficiencyLevel.ADVANCED: Decimal("1.5"),
-    Learner.ProficiencyLevel.EXPERT: Decimal("2"),
-}
+BAND_WEIGHT = MappingProxyType(
+    {
+        Learner.ProficiencyLevel.NOVICE: Decimal("1"),
+        Learner.ProficiencyLevel.INTERMEDIATE: Decimal("1.25"),
+        Learner.ProficiencyLevel.ADVANCED: Decimal("1.5"),
+        Learner.ProficiencyLevel.EXPERT: Decimal("2"),
+    }
+)
 
 
 @dataclass(frozen=True)

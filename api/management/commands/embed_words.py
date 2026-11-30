@@ -58,7 +58,7 @@ class Command(BaseCommand):
             batch = pending[start : start + BATCH_SIZE]
             try:
                 vectors = embed_texts(
-                    [embedding_source_text(word) for word in batch],
+                    [embedding_source_text(entry) for entry in batch],
                     timeout=COMMAND_TIMEOUT,
                 )
             except EmbeddingFailed as exc:

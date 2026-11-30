@@ -26,7 +26,7 @@ def interval_days_for_streak(streak: int) -> int:
     """Return days until next due for the given easy streak (highest matching floor)."""
     if streak < 1:
         return 0
-    intervals: list[tuple[int, int]] = settings.SCHEDULING_STREAK_INTERVALS
+    intervals: tuple[tuple[int, int], ...] = settings.SCHEDULING_STREAK_INTERVALS
     matched = intervals[0][1]
     for minimum, days in intervals:
         if streak >= minimum:
