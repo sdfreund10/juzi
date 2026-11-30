@@ -124,3 +124,12 @@ make seed-users
 # Rebuild SPA after frontend changes (for Django-served mode)
 cd frontend && npm run build
 ```
+
+## Cloud agents
+
+[Cursor Cloud Agents](https://cursor.com/docs/cloud-agent/setup) use `.cursor/environment.json`.
+
+- **Build:** `.cursor/cloud-install.sh` installs uv, Node (current LTS matching `frontend` engines), apt Postgres with pgvector on the VM (not Docker), Python and npm dependencies, and builds `frontend/dist`. It also caches the vocabulary file `seed_hsk` reads.
+- **Each boot:** `.cursor/cloud-start.sh` starts Postgres, migrates, and seeds words plus the DEBUG login accounts. Django same-origin only on port 8000 (no Vite terminal). Catalog restore lands later; do not re-embed words on every boot.
+
+Add `OPENROUTER_API_KEY` in the Cloud Agents Secrets tab as a Runtime Secret if agents should run card analysis, embeddings, or live deck evals. The app and tests run without it. Leave production droplet secrets out of this environment.

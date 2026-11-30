@@ -1,0 +1,14 @@
+{
+  "install": "bash .cursor/cloud-install.sh",
+  "start": "bash .cursor/cloud-start.sh",
+  "terminals": [
+    {
+      "name": "Django",
+      "command": "uv run python manage.py runserver 0.0.0.0:8000",
+      "description": "Same-origin app and API on port 8000. WhiteNoise serves frontend/dist."
+    }
+  ],
+  "ports": [
+    { "name": "juzi", "port": 8000 }
+  ]
+}

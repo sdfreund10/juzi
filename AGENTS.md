@@ -60,3 +60,11 @@ The most important quality of written code is simplicity and readability. Write 
 - Keep changes focused and explain meaningful tradeoffs.
 - Verify changes with relevant checks when the task calls for verification; report what was run and any limits.
 - Use this file and `.agents/Memories.md` for product and code decisions. When feedback on product or development work yields a lesson, append it to `.agents/Memories.md`. Never add memories to this file.
+
+## Cursor Cloud specific instructions
+
+`.cursor/cloud-install.sh` runs during a Build (uv, Node matching the frontend engines floor, apt Postgres with pgvector on the VM — not Docker — `frontend/dist`, cached `data/hsk/prepped_cards.json`). `.cursor/cloud-start.sh` runs on each boot: start Postgres, migrate, `seed_hsk`, and `seed_users`. Django same-origin only on port 8000 (no Vite terminal). Catalog restore lands later; do not re-embed words on every boot.
+
+Dev logins come from `seed_users` (`admin@test.com`, `ux-agent@test.com`). `OPENROUTER_API_KEY` is optional and is a Cursor Runtime Secret, not a file in the repo. Leave it unset to skip card analysis, embeddings, and live deck evals. Do not run `make embed-words` unless asked. Do not put production droplet secrets in this environment.
+
+Tests: `uv run pytest` and `npm --prefix frontend test`. After frontend edits, rebuild with `npm --prefix frontend run build` so port 8000 serves the change.
