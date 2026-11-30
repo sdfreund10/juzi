@@ -19,9 +19,19 @@ function asWarnings (config) {
   return { ...config, rules }
 }
 
+// Batch 0 policy (see lint CI rollout plan):
+// - unicorn/no-null off: AGENTS.md uses null vs [] for unloaded category lists.
+// - unicorn/filename-case off: repo stays camelCase; kebab renames are churn.
+// - effect / @eslint-react stay warn until a later cleanup batch.
 export default defineConfig([
   ...neostandard({ ts: true }),
   asWarnings(unicorn.configs.recommended),
   asWarnings(effect.configs.recommended),
-  asWarnings(eslintReact.configs.recommended)
+  asWarnings(eslintReact.configs.recommended),
+  {
+    rules: {
+      'unicorn/no-null': 'off',
+      'unicorn/filename-case': 'off'
+    }
+  }
 ])

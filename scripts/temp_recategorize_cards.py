@@ -145,13 +145,13 @@ def process_cards(
                 total_cost += float(cost)
             total_latency_ms += float(metrics["latency_ms"])
             completed += 1
-            print(
+            print(  # noqa: WPS421
                 f"[{completed}/{len(cards)}] {card['simplified']} ({card['pinyin']}) "
                 f"{category} {metrics['latency_ms']}ms cost={cost}"
             )
 
     if failure is not None and failed_card is not None:
-        raise SystemExit(
+        sys.exit(
             f"Failed to categorize {failed_card.get('simplified')} "
             f"({failed_card.get('pinyin')}, HSK {failed_card.get('hsk_level')}): {failure}. "
             "Successful in-flight results were saved; rerun to retry unfinished cards."
@@ -179,26 +179,26 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.workers < 1:
-        raise SystemExit("--workers must be at least 1")
+        sys.exit("--workers must be at least 1")
     if args.limit is not None and args.limit < 1:
-        raise SystemExit("--limit must be at least 1")
+        sys.exit("--limit must be at least 1")
     if not OPENROUTER_API_KEY:
-        raise SystemExit("OPENROUTER_API_KEY is not set")
+        sys.exit("OPENROUTER_API_KEY is not set")
 
     in_path = args.in_path.expanduser().resolve()
     out_path = (args.out or in_path).expanduser().resolve()
     if not in_path.is_file():
-        raise SystemExit(f"Input not found: {in_path}")
+        sys.exit(f"Input not found: {in_path}")
 
     all_rows = json.loads(in_path.read_text(encoding="utf-8"))
     if not isinstance(all_rows, list):
-        raise SystemExit(f"Input file must be a JSON array: {in_path}")
+        sys.exit(f"Input file must be a JSON array: {in_path}")
 
     if out_path == in_path:
         backup = in_path.with_suffix(in_path.suffix + ".bak")
         if not backup.exists():
             shutil.copy2(in_path, backup)
-            print(f"Created backup: {backup}")
+            print(f"Created backup: {backup}")  # noqa: WPS421
 
     pending: list[dict[str, Any]] = []
     normalized = 0
@@ -218,12 +218,16 @@ def main(argv: list[str] | None = None) -> int:
     if normalized:
         write_rows(out_path, all_rows)
     if not pending:
-        print(f"No cards need recategorization; normalized {normalized} category values.")
+        print(  # noqa: WPS421
+            f"No cards need recategorization; normalized {normalized} category values.",
+        )
         return 0
 
-    print(f"Recategorizing {len(pending)} cards with {args.workers} workers.")
+    print(  # noqa: WPS421
+        f"Recategorizing {len(pending)} cards with {args.workers} workers.",
+    )
     total_cost, total_latency_ms = process_cards(pending, all_rows, out_path, args.workers)
-    print(
+    print(  # noqa: WPS421
         f"Recategorized {len(pending)} cards; spend=${total_cost:.6f}; "
         f"avg_latency={total_latency_ms / len(pending):.1f}ms; output={out_path}"
     )

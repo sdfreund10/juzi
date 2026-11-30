@@ -12,6 +12,18 @@ extend-exclude =
     styleguide,
 select = WPS,JUZ
 
+# Django admin/serializer callbacks commonly use these names.
+allowed-domain-names = obj, value
+
+# Batch 0 policy (see lint CI rollout plan):
+# - Keep complexity/size WPS on api/ app code.
+# - Tests: long names, magic numbers, float compares, and string
+#   over-use are normal — ignore those codes only.
+# - Scripts: keep WPS421/WPS363 on; intentional print uses line noqa;
+#   SystemExit must be sys.exit.
+per-file-ignores =
+    api/tests/*: WPS118,WPS432,WPS459,WPS358,WPS226
+
 [flake8:local-plugins]
 extension =
     JUZ = styleguide.checker:JuziChecker

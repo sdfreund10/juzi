@@ -141,10 +141,10 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         levels = tuple(int(part.strip()) for part in args.levels.split(",") if part.strip())
-    except ValueError as exc:
-        raise SystemExit("--levels must be comma-separated integers") from exc
+    except ValueError:
+        sys.exit("--levels must be comma-separated integers")
     if not levels:
-        raise SystemExit("--levels must include at least one level")
+        sys.exit("--levels must include at least one level")
 
     raw_dir = args.raw_dir.expanduser().resolve()
     out_path = args.out.expanduser().resolve()
@@ -152,11 +152,13 @@ def main(argv: list[str] | None = None) -> int:
     try:
         cards, dropped = build_cards(raw_dir, levels)
     except FileNotFoundError as exc:
-        raise SystemExit(str(exc)) from exc
+        sys.exit(str(exc))
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(cards, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"wrote {len(cards)} cards to {out_path} (dropped {dropped} junk forms)")
+    print(  # noqa: WPS421
+        f"wrote {len(cards)} cards to {out_path} (dropped {dropped} junk forms)",
+    )
     return 0
 
 
