@@ -52,13 +52,14 @@ Comment on a cost the diff introduces and a reader can see: a query or request i
 
 ### Speculative edge cases
 
-- Do not ask the author to handle a case that is hypothetical, unobserved, or not required by a current caller.
-- Do comment when the diff adds that handling — extra branches, fallbacks, validation, or error paths for a case nothing requires — and ask for it to be removed.
+- Do not ask the author to handle a rare case nothing requires — hypothetical, unobserved, or not required by a current caller.
+- Do comment when the diff adds speculative or exceedingly rare edge-case handling — extra branches, fallbacks, validation, or error paths for a case nothing requires — and ask for it to be removed.
+- An extreme edge case can bring a gap in the user flow to light. Comment when the diff shows that gap.
 - Keep defensive code when a real caller, an existing requirement, or an observed failure needs it.
 
 ### Project bar
 
-Apply `AGENTS.md` to the diff. Comment where the change breaks it: names that do not say what the function does, mixed responsibilities, interfaces larger than their callers, needless indirection, hidden side effects, files that are hard to navigate, unidiomatic Python or TypeScript for this stack, tests that mirror implementation or assert a stub's own return value, UI copy that is not short English, or study behavior outside the three practice directions.
+Apply `AGENTS.md` to the diff. Comment where the change breaks that bar.
 
 ## Drop a candidate when
 
