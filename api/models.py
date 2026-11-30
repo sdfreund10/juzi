@@ -1,5 +1,8 @@
 from django.conf import settings
 from django.db import models
+from pgvector.django import VectorField
+
+EMBEDDING_DIMENSIONS = 1536
 
 
 class WordQuerySet(models.QuerySet):
@@ -54,10 +57,38 @@ class Word(models.Model):
         return self.chinese
 
 
-class Category(models.Model):
-    """Named deck of words."""
+class WordEmbedding(models.Model):
+    """The stored vector for one word. Deleting the word deletes this row."""
 
-    name = models.CharField(max_length=100, unique=True)
+    word = models.OneToOneField(
+        Word,
+        on_delete=models.CASCADE,
+        related_name="embedding",
+    )
+    model_name = models.CharField(max_length=100)
+    source_text = models.TextField()
+    vector = VectorField(dimensions=EMBEDDING_DIMENSIONS)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return f"{self.word_id}:{self.model_name}"
+
+
+class Category(models.Model):
+    """Named deck of words.
+
+    Operator topic decks and hidden HSK rows have no owner. A learner deck
+    sets owner so two people can use the same situation title.
+    """
+
+    name = models.CharField(max_length=100)
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="owned_categories",
+    )
     words = models.ManyToManyField(
         Word,
         through="WordCategory",
@@ -68,6 +99,18 @@ class Category(models.Model):
     class Meta:
         ordering = ["name"]
         verbose_name_plural = "categories"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["owner", "name"],
+                condition=models.Q(owner__isnull=False),
+                name="uniq_category_owner_name",
+            ),
+            models.UniqueConstraint(
+                fields=["name"],
+                condition=models.Q(owner__isnull=True),
+                name="uniq_category_name_unowned",
+            ),
+        ]
 
     def __str__(self) -> str:
         return self.name

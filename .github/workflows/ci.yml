@@ -20,7 +20,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:16
+        image: pgvector/pgvector:pg16
         env:
           POSTGRES_DB: juzi
           POSTGRES_USER: juzi
@@ -43,6 +43,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Install uv
         uses: astral-sh/setup-uv@v5
@@ -58,6 +60,23 @@ jobs:
 
       - name: Ruff format
         run: uv run ruff format --check .
+
+      - name: Flake8 styleguide (new lines)
+        run: |
+          set -o pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE="origin/${{ github.base_ref }}"
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            BEFORE="${{ github.event.before }}"
+            if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+              BASE="HEAD~1"
+            else
+              BASE="$BEFORE"
+            fi
+          else
+            BASE="HEAD~1"
+          fi
+          uv run flake8 . --select=WPS,JUZ --exit-zero | uv run ondivi --baseline "$BASE"
 
       - name: Migration check
         run: uv run python manage.py makemigrations --check --dry-run
@@ -79,7 +98,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "26.13.1"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 

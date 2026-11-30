@@ -8,7 +8,7 @@ import { useAuth } from './auth'
 
 export function useLearnerScore (): {
   snapshot: LearnerScoreSnapshot | null
-  } {
+} {
   const { user, offline, clearUser } = useAuth()
   const [snapshot, setSnapshot] = useState<LearnerScoreSnapshot | null>(null)
 

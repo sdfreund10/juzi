@@ -19,17 +19,18 @@ if ! command -v uv >/dev/null 2>&1; then
   curl -LsSf https://astral.sh/uv/install.sh | sudo env UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 sh
 fi
 
+# Match frontend/package.json engines.node (>=26.13.1 current LTS).
 install_node=0
 if ! command -v node >/dev/null 2>&1; then
   install_node=1
 else
   node_major="$(node -p 'Number(process.versions.node.split(".")[0])')"
-  if [[ "${node_major}" -lt 22 ]]; then
+  if [[ "${node_major}" -lt 26 ]]; then
     install_node=1
   fi
 fi
 if [[ "${install_node}" -eq 1 ]]; then
-  curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+  curl -fsSL https://deb.nodesource.com/setup_26.x | sudo -E bash -
   sudo apt-get install -y nodejs
 fi
 

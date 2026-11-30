@@ -238,9 +238,8 @@ __marimo__/
 !.cursor/environment.json
 !.cursor/cloud-install.sh
 !.cursor/cloud-start.sh
-
-# Local agent scratchpad (not checked in; fold durable lessons into AGENTS.md)
-.agents/Memories.md
+.codex
+.impeccable
 
 # Local HSK download + card build output (not checked in)
 data/hsk/

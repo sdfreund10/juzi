@@ -28,8 +28,8 @@ juzi/
 ## Prerequisites
 
 - Python 3.12+ and [uv](https://github.com/astral-sh/uv)
-- Node.js `^20.19.0` or `>=22.12.0`
-- PostgreSQL (local Postgres.app, Homebrew, or Docker)
+- Node.js `>=26.13.1` (current LTS; required by the frontend ESLint stack)
+- PostgreSQL with pgvector (local Postgres.app, Homebrew, or Docker)
 
 ## Quick start
 
@@ -97,6 +97,7 @@ npm --prefix frontend test
 # Lint / format
 uv run ruff check .
 uv run ruff format .
+uv run flake8 . --select=WPS,JUZ
 
 # Django shell
 uv run python manage.py shell
@@ -113,6 +114,10 @@ uv run scripts/prep_cards.py
 make seed-hsk
 # If the local file is unavailable, set HSK_PREPPED_CARDS_URL in .env
 
+# Store one embedding per active word. Manual; needs OPENROUTER_API_KEY.
+# Unchanged words are skipped. This does not run as part of seed.
+make embed-words
+
 # Seed local login accounts (DEBUG only; refuses when DJANGO_DEBUG is false)
 make seed-users
 
@@ -124,7 +129,7 @@ cd frontend && npm run build
 
 [Cursor Cloud Agents](https://cursor.com/docs/cloud-agent/setup) use `.cursor/environment.json`.
 
-- **Build:** `.cursor/cloud-install.sh` installs uv, Node 22, Postgres with pgvector, Python and npm dependencies, and builds `frontend/dist`. It also caches the vocabulary file `seed_hsk` reads.
-- **Each boot:** `.cursor/cloud-start.sh` starts Postgres, migrates, and seeds words plus the DEBUG login accounts. Django then listens on port 8000.
+- **Build:** `.cursor/cloud-install.sh` installs uv, Node (current LTS matching `frontend` engines), apt Postgres with pgvector on the VM (not Docker), Python and npm dependencies, and builds `frontend/dist`. It also caches the vocabulary file `seed_hsk` reads.
+- **Each boot:** `.cursor/cloud-start.sh` starts Postgres, migrates, and seeds words plus the DEBUG login accounts. Django same-origin only on port 8000 (no Vite terminal). Catalog restore lands later; do not re-embed words on every boot.
 
 Add `OPENROUTER_API_KEY` in the Cloud Agents Secrets tab as a Runtime Secret if agents should run card analysis, embeddings, or live deck evals. The app and tests run without it. Leave production droplet secrets out of this environment.

@@ -1,0 +1,19 @@
+[flake8]
+max-line-length = 100
+extend-exclude =
+    .git,
+    .venv,
+    __pycache__,
+    */migrations/*,
+    frontend,
+    node_modules,
+    staticfiles,
+    data,
+    styleguide,
+select = WPS,JUZ
+
+[flake8:local-plugins]
+extension =
+    JUZ = styleguide.checker:JuziChecker
+paths =
+    .

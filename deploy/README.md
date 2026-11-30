@@ -28,7 +28,7 @@ Replace `YOUR_DOMAIN` everywhere with the production hostname.
 ```bash
 sudo apt update
 sudo apt install -y \
-  build-essential curl git nginx postgresql postgresql-contrib rsync \
+  build-essential curl git nginx postgresql postgresql-contrib postgresql-16-pgvector rsync \
   python3.12 python3.12-venv python3-certbot-nginx
 ```
 
@@ -69,6 +69,9 @@ sudo -u juzi sudo -n systemctl status juzi   # must work with no password prompt
 sudo -u postgres createuser juzi
 sudo -u postgres createdb -O juzi juzi
 sudo -u postgres psql -c "ALTER USER juzi WITH PASSWORD 'choose-a-strong-password';"
+# Ubuntu's pgvector package is not a trusted extension, so the app role cannot
+# create it. The migration runs the same statement and is a no-op after this.
+sudo -u postgres psql -d juzi -c "CREATE EXTENSION IF NOT EXISTS vector;"
 ```
 
 Use a local peer/password URL in the env file below (`localhost`). Do not expose Postgres on the public interface.
@@ -89,13 +92,16 @@ DJANGO_ALLOWED_HOSTS=YOUR_DOMAIN
 CSRF_TRUSTED_ORIGINS=https://YOUR_DOMAIN
 DATABASE_URL='postgres://juzi:choose-a-strong-password@localhost:5432/juzi'
 OPENROUTER_API_KEY=
+# Deck-pick chat model. Blank keeps openai/gpt-5.6-luna.
+DECK_PICK_MODEL=
 EOF
 sudo chown root:juzi /etc/juzi.env
 sudo chmod 640 /etc/juzi.env
 ```
 
 Word admin **Analyze card** reads `OPENROUTER_API_KEY`. Leave it blank to
-disable review.
+disable review. `DECK_PICK_MODEL` chooses the deck-pick chat model. Leave it
+blank to keep `openai/gpt-5.6-luna`.
 
 ### 6. Deploy key and clone
 

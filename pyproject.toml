@@ -8,8 +8,9 @@ dependencies = [
     "dj-database-url>=3.1.2",
     "django>=6.1.1",
     "django-cors-headers>=4.9.0",
-    "djangorestframework>=3.18.1",
+    "djangorestframework>=3.18.2",
     "gunicorn>=26.2.0",
+    "pgvector>=0.5.1",
     "psycopg[binary]>=3.3.6",
     "python-dotenv>=1.2.4",
     "requests>=2.34.2",
@@ -26,9 +27,12 @@ package = false
 
 [dependency-groups]
 dev = [
+    "flake8>=7.3.0",
+    "ondivi>=0.7.3",
     "pytest>=9.1.1",
     "pytest-django>=4.14.0",
     "ruff>=0.16.10",
+    "wemake-python-styleguide>=1.4.0",
 ]
 
 [tool.pytest.ini_options]
@@ -36,7 +40,10 @@ DJANGO_SETTINGS_MODULE = "config.settings"
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
-addopts = ["-ra", "--strict-markers", "--reuse-db"]
+addopts = ["-ra", "--strict-markers", "--reuse-db", "-m", "not deck_eval"]
+markers = [
+    "deck_eval: live deck-pick eval; off unless pytest is run with -m deck_eval",
+]
 
 [tool.ruff]
 target-version = "py312"
