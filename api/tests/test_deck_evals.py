@@ -352,17 +352,17 @@ def run_case(
     deck = [*belonging, *outsiders]
     # Random shuffle for now. May implement a biased shuffle later to better mimic semantic search.
     random.shuffle(deck)
-    for card_id, card in enumerate(deck, start=1):
-        card.id = card_id
+    for card_id, entry in enumerate(deck, start=1):
+        entry.id = card_id
 
-    words = [_candidate(card) for card in deck]
+    words = [_candidate(member) for member in deck]
     try:
         returned, name, seconds, cost = select_ids(prompt, size, words)
     except DeckUnavailable as exc:
         _record_unavailable(label, belonging, outsiders)
         raise AssertionError(f"deck eval case={label} failed: deck unavailable") from exc
     try:
-        selected = saved_ids(returned, {card.id for card in deck}, size)
+        selected = saved_ids(returned, {member.id for member in deck}, size)
     except DeckUnavailable as exc:
         _record_unavailable(label, belonging, outsiders, name=name)
         raise AssertionError(f"deck eval case={label} failed: deck unavailable") from exc
