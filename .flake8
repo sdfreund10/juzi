@@ -17,12 +17,12 @@ allowed-domain-names = obj, value
 
 # Batch 0 policy (see lint CI rollout plan):
 # - Keep complexity/size WPS on api/ app code.
-# - Tests: descriptive names, many asserts, literal reuse, and float
-#   comparisons are normal — ignore the noisy codes below.
-# - Scripts: CLI print / SystemExit are fine — ignore WPS421/WPS363 only.
+# - Tests: long names, magic numbers, float compares, and string
+#   over-use are normal — ignore those codes only.
+# - Scripts: keep WPS421/WPS363 on; intentional print uses line noqa;
+#   SystemExit must be sys.exit.
 per-file-ignores =
-    api/tests/*: WPS118,WPS218,WPS204,WPS226,WPS432,WPS459,WPS358
-    scripts/*: WPS421,WPS363
+    api/tests/*: WPS118,WPS432,WPS459,WPS358,WPS226
 
 [flake8:local-plugins]
 extension =

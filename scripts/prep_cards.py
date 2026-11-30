@@ -218,7 +218,7 @@ def load_rows(path: Path) -> list[dict[str, Any]]:
         return []
     data = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, list):
-        raise SystemExit(f"Output file must be a JSON array: {path}")
+        sys.exit(f"Output file must be a JSON array: {path}")
     return data
 
 
@@ -272,13 +272,13 @@ def process_pending_cards(
                 total_cost += float(cost)
             total_latency_ms += float(metrics["latency_ms"])
             completed += 1
-            print(
+            print(  # noqa: WPS421
                 f"[{completed}/{len(pending)}] {card['simplified']} ({card['pinyin']}) "
                 f"{metrics['latency_ms']}ms cost={cost}"
             )
 
     if failure is not None and failed_card is not None:
-        raise SystemExit(
+        sys.exit(
             f"Failed to analyze {failed_card['simplified']} ({failed_card['pinyin']}, "
             f"HSK {failed_card['hsk_level']}): {failure}. "
             "Successful in-flight cards were saved; rerun to retry unfinished cards."
@@ -328,24 +328,24 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.limit is not None and args.limit < 1:
-        raise SystemExit("--limit must be at least 1")
+        sys.exit("--limit must be at least 1")
 
     if args.workers < 1:
-        raise SystemExit("--workers must be at least 1")
+        sys.exit("--workers must be at least 1")
 
     if not OPENROUTER_API_KEY:
-        raise SystemExit("OPENROUTER_API_KEY is not set")
+        sys.exit("OPENROUTER_API_KEY is not set")
 
     in_path = args.in_path.expanduser().resolve()
     out_path = args.out.expanduser().resolve()
     log_dir = args.log_dir.expanduser().resolve()
     if not in_path.is_file():
-        raise SystemExit(f"Input not found: {in_path}")
+        sys.exit(f"Input not found: {in_path}")
 
     rows = load_rows(out_path)
     done = {card_key(row) for row in rows} if not args.force else set()
     if done:
-        print(f"resuming with {len(done)} cards already in {out_path}")
+        print(f"resuming with {len(done)} cards already in {out_path}")  # noqa: WPS421
 
     cards: list[Card] = json.loads(in_path.read_text(encoding="utf-8"))
     if args.limit is not None:
@@ -368,14 +368,16 @@ def main(argv: list[str] | None = None) -> int:
         rows = [row for row in rows if card_key(row) not in pending_keys]
         removed = before - len(rows)
         if removed:
-            print(f"force: removed {removed} existing row(s) for {len(pending_keys)} card(s)")
+            print(  # noqa: WPS421
+                f"force: removed {removed} existing row(s) for {len(pending_keys)} card(s)",
+            )
             write_rows(out_path, rows)
 
     total_cost, total_latency_ms = process_pending_cards(
         pending, rows, out_path, log_path, args.workers
     )
 
-    print(
+    print(  # noqa: WPS421
         f"wrote {len(rows)} cards to {out_path} ({len(pending)} newly analyzed); "
         f"run spend=${total_cost:.6f} avg_latency={total_latency_ms / max(len(pending), 1):.1f}ms; "
         f"log={log_path}"

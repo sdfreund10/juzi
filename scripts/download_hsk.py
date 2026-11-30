@@ -24,7 +24,7 @@ DEFAULT_OUT = ROOT / "data" / "hsk" / "raw"
 def download_level(level: int, out_dir: Path, *, force: bool) -> Path:
     dest = out_dir / f"{level}.json"
     if dest.is_file() and not force:
-        print(f"skip {dest} (exists; use --force to overwrite)")
+        print(f"skip {dest} (exists; use --force to overwrite)")  # noqa: WPS421
         return dest
 
     url = f"{BASE_URL}/{level}.json"
@@ -32,11 +32,11 @@ def download_level(level: int, out_dir: Path, *, force: bool) -> Path:
         with urllib.request.urlopen(url, timeout=60) as response:  # noqa: S310
             data = response.read()
     except urllib.error.URLError as exc:
-        raise SystemExit(f"Failed to download {url}: {exc}") from exc
+        sys.exit(f"Failed to download {url}: {exc}")
 
     out_dir.mkdir(parents=True, exist_ok=True)
     dest.write_bytes(data)
-    print(f"wrote {dest} ({len(data)} bytes)")
+    print(f"wrote {dest} ({len(data)} bytes)")  # noqa: WPS421
     return dest
 
 
