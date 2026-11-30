@@ -20,7 +20,7 @@ const OPTIONS: { id: Difficulty; label: string; detail: string; countKey: countK
   { id: 'expert', label: 'Expert', detail: 'HSK 7', countKey: 'expert_count' }
 ]
 
-type DifficultyProps = {
+type DifficultyProperties = {
   categoryId: number
 }
 
@@ -35,7 +35,7 @@ function sameDifficulties (
   return true
 }
 
-export function DifficultyStep ({ categoryId }: DifficultyProps) {
+export function DifficultyStep ({ categoryId }: DifficultyProperties) {
   const { offline } = useAuth()
   const { category, ready, missing, error } = useCategory(categoryId)
   const cached = offline ? findOfflineDeck(categoryId) : null
@@ -92,8 +92,8 @@ export function DifficultyStep ({ categoryId }: DifficultyProps) {
 
   function toggle (id: Difficulty) {
     if (allowed && !allowed.has(id)) return
-    setSelected((prev) => {
-      const next = new Set(prev)
+    setSelected((previous) => {
+      const next = new Set(previous)
       if (next.has(id)) {
         next.delete(id)
       } else {

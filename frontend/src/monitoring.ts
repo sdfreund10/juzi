@@ -4,7 +4,7 @@ export function initializeMonitoring (): void {
   const dsn = import.meta.env.VITE_SENTRY_DSN
   if (!dsn) return
 
-  const apiOrigin = window.location.origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const apiOrigin = globalThis.location.origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   Sentry.init({
     dsn,
     environment: import.meta.env.MODE,
@@ -14,8 +14,8 @@ export function initializeMonitoring (): void {
     integrations: [
       Sentry.browserTracingIntegration({
         shouldCreateSpanForRequest: (url) => {
-          const request = new URL(url, window.location.origin)
-          return request.origin === window.location.origin &&
+          const request = new URL(url, globalThis.location.origin)
+          return request.origin === globalThis.location.origin &&
             request.pathname.startsWith('/api/') && request.pathname !== '/api/health/'
         }
       })
@@ -24,11 +24,11 @@ export function initializeMonitoring (): void {
 }
 
 export function reportApiFailure (method: string, path: string, status?: number): void {
-  const pathname = new URL(path, window.location.origin).pathname
+  const pathname = new URL(path, globalThis.location.origin).pathname
   if (pathname === '/api/health/') return
   // Report a stable message rather than response text or a potentially sensitive body.
   Sentry.captureException(new Error(status ? 'API server failure' : 'API network failure'), {
-    tags: { method, pathname, ...(status === undefined ? {} : { status }) },
+    tags: { method, pathname, ...(status !== undefined && { status }) },
     fingerprint: ['api-failure', method, pathname, String(status ?? 'network')]
   })
 }
@@ -53,7 +53,7 @@ export function finishSessionTiming (outcome: 'ready' | 'failed' | 'empty' | 'ca
   sessionSpan.setAttribute('study.outcome', outcome)
   sessionSpan.setStatus(outcome === 'failed'
     ? { code: 2, message: 'internal_error' }
-    : outcome === 'cancelled' ? { code: 2, message: 'cancelled' } : { code: 1 })
+    : (outcome === 'cancelled' ? { code: 2, message: 'cancelled' } : { code: 1 }))
   sessionSpan.end()
   sessionSpan = undefined
 }

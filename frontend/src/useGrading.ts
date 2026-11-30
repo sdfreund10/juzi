@@ -17,14 +17,6 @@ import {
 } from './studyProgress'
 import { showToast } from './toast'
 
-type RatingCheckpoint = {
-  queue: StudyCard[]
-  progress: SessionProgress
-  card: StudyCard
-  lastPracticedAt: string
-  savedRating: Promise<void>
-}
-
 function progressAfterHard (progress: CardProgress, lastPracticedAt: string): CardProgress {
   return {
     ...progress,
@@ -39,6 +31,13 @@ export function useGrading (
   persist = true,
   deckMetadata: { difficulties: Difficulty[] }
 ) {
+  type RatingCheckpoint = {
+    queue: StudyCard[]
+    progress: SessionProgress
+    card: StudyCard
+    lastPracticedAt: string
+    savedRating: Promise<void>
+  }
   const [queue, setQueue] = useState<StudyCard[]>(() => [...cards])
   const [progress, setProgress] = useState(emptyProgress)
   // Right now just store one checkpoint for the latest graded card.
@@ -123,9 +122,9 @@ export function useGrading (
       setProgress(checkpoint.progress)
       setCheckpoint(null)
       return true
-    } catch (err) {
+    } catch (error) {
       showToast(
-        err instanceof ApiError && err.status === 409
+        error instanceof ApiError && error.status === 409
           ? 'A newer rating was saved. This rating can’t be undone.'
           : 'Couldn’t undo the rating. Try again.'
       )

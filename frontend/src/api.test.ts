@@ -18,7 +18,7 @@ afterEach(() => {
 })
 
 function jsonResponse (status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), {
+  return Response.json(body, {
     status,
     headers: { 'Content-Type': 'application/json' }
   })
@@ -53,13 +53,13 @@ describe('apiRequest', () => {
       )
     )
 
-    const err = await apiRequest('/api/auth/login/', {
+    const error = await apiRequest('/api/auth/login/', {
       method: 'POST',
       body: { email: 'a@b.com', password: 'x' }
-    }).catch((e: unknown) => e)
+    }).catch((error_: unknown) => error_)
 
-    expect(err).toBeInstanceOf(ApiError)
-    expect(err).toMatchObject({
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({
       status: 400,
       message: 'Invalid email or password.'
     })
@@ -279,7 +279,7 @@ describe('checkHealth', () => {
     await expect(checkHealth()).resolves.toBe(true)
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/health/',
-      expect.objectContaining({ method: 'GET', credentials: 'same-origin' })
+      expect.objectContaining({ headers: { Accept: 'application/json' } })
     )
   })
 

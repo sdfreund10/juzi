@@ -51,7 +51,7 @@ beforeEach(() => {
   document.body.append(host)
   auth.offline = false
   catalog.categories = []
-  window.history.replaceState(null, '', '/')
+  globalThis.history.replaceState(null, '', '/')
 })
 
 afterEach(async () => {
@@ -75,7 +75,7 @@ it('opens the new deck form from the custom decks section', async () => {
   await act(() => {
     button!.click()
   })
-  expect(window.location.pathname).toBe('/decks/new')
+  expect(globalThis.location.pathname).toBe('/decks/new')
 })
 
 it('puts the learner decks between recent and all decks', async () => {
@@ -155,5 +155,5 @@ it('does not offer Build new deck while offline', async () => {
   expect(host.querySelector('.custom-decks')).toBeNull()
   expect(host.querySelector('button.build-deck')).toBeNull()
   expect(host.textContent).toContain('Offline · progress not saved.')
-  expect(window.location.pathname).toBe('/')
+  expect(globalThis.location.pathname).toBe('/')
 })

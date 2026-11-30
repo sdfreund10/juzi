@@ -22,17 +22,16 @@ export type OfflineDeckEntry = {
   cachedAt: string
 }
 
-function isQuotaExceeded (err: unknown): boolean {
-  if (!err || typeof err !== 'object') return false
-  const name = 'name' in err ? String(err.name) : ''
+function isQuotaExceeded (error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const name = 'name' in error ? String(error.name) : ''
   return name === 'QuotaExceededError' || name === 'NS_ERROR_DOM_QUOTA_REACHED'
 }
 
 function readJson<T> (key: string): T | null {
   try {
     const raw = localStorage.getItem(key)
-    if (!raw) return null
-    return JSON.parse(raw) as T
+    return raw ? (JSON.parse(raw) as T) : null
   } catch {
     return null
   }
@@ -44,8 +43,7 @@ function writeJson (key: string, value: unknown): void {
 
 export function readOfflineUser (): OfflineCachedUser | null {
   const value = readJson<OfflineCachedUser>(OFFLINE_USER_KEY)
-  if (!value || typeof value.email !== 'string') return null
-  return value
+  return value && typeof value.email === 'string' ? value : null
 }
 
 export function writeOfflineUser (user: OfflineCachedUser): void {
@@ -71,7 +69,9 @@ function categoryFromDeck (entry: OfflineDeckEntry): Category {
   }
 }
 
-/** Stored category list, or one row per cached category when that list is missing. */
+/**
+Stored category list, or one row per cached category when that list is missing.
+*/
 export function categoriesAvailableOffline (): Category[] | null {
   const stored = readOfflineCategories()
   if (stored) return stored
@@ -103,7 +103,9 @@ export function clearOfflineStore (): void {
   localStorage.removeItem(OFFLINE_DECKS_KEY)
 }
 
-/** Drop the whole offline cache when a different learner signs in. */
+/**
+Drop the whole offline cache when a different learner signs in.
+*/
 export function syncOfflineUser (user: OfflineCachedUser): void {
   const current = readOfflineUser()
   if (current && current.email !== user.email) {
@@ -131,8 +133,7 @@ function dropOneDeck (entries: OfflineDeckEntry[]): OfflineDeckEntry[] {
   const oldestIndex = [...entries]
     .map((entry, index) => ({ entry, index }))
     .sort((a, b) => a.entry.cachedAt.localeCompare(b.entry.cachedAt))[0]?.index
-  if (oldestIndex === undefined) return entries.slice(0, -1)
-  return entries.filter((_, index) => index !== oldestIndex)
+  return oldestIndex === undefined ? entries.slice(0, -1) : entries.filter((_, index) => index !== oldestIndex)
 }
 
 function persistDecks (entries: OfflineDeckEntry[]): void {
@@ -142,10 +143,10 @@ function persistDecks (entries: OfflineDeckEntry[]): void {
   }
   try {
     writeOfflineDecks(next)
-  } catch (err) {
-    if (!isQuotaExceeded(err)) throw err
+  } catch (error) {
+    if (!isQuotaExceeded(error)) throw error
     const reduced = dropOneDeck(next)
-    if (reduced.length === next.length) throw err
+    if (reduced.length === next.length) throw error
     writeOfflineDecks(reduced)
   }
 }

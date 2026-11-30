@@ -30,8 +30,7 @@ export function App () {
 }
 
 function screenClass (motion: ScreenMotionKind): string {
-  if (motion === 'none') return 'screen'
-  return `screen screen-enter-${motion}`
+  return motion === 'none' ? 'screen' : `screen screen-enter-${motion}`
 }
 
 function RoutedScreen ({ route }: { route: Route }) {

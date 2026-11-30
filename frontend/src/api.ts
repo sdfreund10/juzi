@@ -35,7 +35,9 @@ export type AuthState =
 type RequestOptions = {
   method?: string
   body?: unknown
-  /** Toast the failure. Off by default so screens with their own error UI stay silent. */
+  /**
+  Toast the failure. Off by default so screens with their own error UI stay silent.
+  */
   toast?: boolean
 }
 
@@ -97,12 +99,12 @@ export async function apiRequest<T> (path: string, options: RequestOptions = {})
       credentials: 'same-origin',
       body: options.body === undefined ? undefined : JSON.stringify(options.body)
     })
-  } catch (err) {
+  } catch (error) {
     reportApiFailure(method, path)
     if (options.toast) {
       showToast('Could not reach the server.')
     }
-    throw err
+    throw error
   }
 
   if (!response.ok) {
@@ -119,18 +121,12 @@ export async function apiRequest<T> (path: string, options: RequestOptions = {})
     throw new ApiError(response.status, message)
   }
 
-  if (response.status === 204) {
-    return undefined as T
-  }
-
-  return (await response.json()) as T
+  return response.status === 204 ? (undefined as T) : ((await response.json()) as T)
 }
 
 export async function checkHealth (): Promise<boolean> {
   try {
     const response = await fetch('/api/health/', {
-      method: 'GET',
-      credentials: 'same-origin',
       headers: { Accept: 'application/json' }
     })
     return response.ok
@@ -242,13 +238,13 @@ export async function rateCard (
       method: 'POST',
       body: { word_id: wordId, grade, last_practiced_at: lastPracticedAt }
     })
-  } catch (err) {
+  } catch (error) {
     showToast(
-      err instanceof ApiError && err.status === 401
+      error instanceof ApiError && error.status === 401
         ? 'Your session expired. Sign in again to save progress.'
         : 'Couldn’t save your progress. You can keep studying.'
     )
-    throw err
+    throw error
   }
 }
 
@@ -276,13 +272,13 @@ export async function flagWord (wordId: number, reason: FlagReason): Promise<voi
       body: { word_id: wordId, reason }
     })
     showToast('Marked for review')
-  } catch (err) {
+  } catch (error) {
     showToast(
-      err instanceof ApiError && err.status === 401
+      error instanceof ApiError && error.status === 401
         ? 'Your session expired. Sign in again.'
         : 'Couldn’t flag this card. Try again.'
     )
-    throw err
+    throw error
   }
 }
 
@@ -294,15 +290,15 @@ export type DeckCompletionResult = {
   client_id: string
 }
 
-export function recordDeckCompletion (opts: {
+export function recordDeckCompletion (options: {
   difficulties: Difficulty[]
   clientId: string
 }): Promise<DeckCompletionResult> {
   return apiRequest<DeckCompletionResult>('/api/learner-score/completions/', {
     method: 'POST',
     body: {
-      difficulties: opts.difficulties,
-      client_id: opts.clientId
+      difficulties: options.difficulties,
+      client_id: options.clientId
     }
   })
 }

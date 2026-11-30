@@ -1,4 +1,6 @@
-/** Register the app-shell service worker (same-origin production builds only). */
+/**
+Register the app-shell service worker (same-origin production builds only).
+*/
 export function registerServiceWorker (): void {
   if (!('serviceWorker' in navigator)) {
     return

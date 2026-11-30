@@ -12,7 +12,7 @@ vi.mock('./auth', () => ({
 }))
 
 function json (body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
+  return Response.json(body, {
     status,
     headers: { 'Content-Type': 'application/json' }
   })
@@ -23,7 +23,7 @@ let host: HTMLDivElement
 beforeEach(() => {
   host = document.createElement('div')
   document.body.append(host)
-  window.history.replaceState(null, '', '/decks/new')
+  globalThis.history.replaceState(null, '', '/decks/new')
   clearUser.mockReset()
 })
 
@@ -53,7 +53,9 @@ async function typePrompt (value: string) {
 }
 
 async function chooseSize (size: number) {
-  const input = host.querySelector<HTMLInputElement>(`input[name="size"][value="${size}"]`)
+  const input = host.querySelector<HTMLInputElement>(
+    `input[name="size"][value="${CSS.escape(String(size))}"]`
+  )
   expect(input).not.toBeNull()
   await act(() => {
     input!.dispatchEvent(new Event('change', { bubbles: true }))
@@ -93,8 +95,8 @@ it('starts with size 40 selected', async () => {
 it('submits the chosen size and the trimmed prompt', async () => {
   const fetchMock = vi.fn(async () => json({ id: 9, name: 'Parents' }, 201))
   vi.stubGlobal('fetch', fetchMock)
-  const replace = vi.spyOn(window.history, 'replaceState')
-  const push = vi.spyOn(window.history, 'pushState')
+  const replace = vi.spyOn(globalThis.history, 'replaceState')
+  const push = vi.spyOn(globalThis.history, 'pushState')
   await mount()
   await typePrompt('  tea with family  ')
   await chooseSize(60)
@@ -107,7 +109,7 @@ it('submits the chosen size and the trimmed prompt', async () => {
   }))
   expect(replace).toHaveBeenCalledWith(null, '', '/category/9/sessions/new')
   expect(push).not.toHaveBeenCalled()
-  expect(window.location.pathname).toBe('/category/9/sessions/new')
+  expect(globalThis.location.pathname).toBe('/category/9/sessions/new')
 })
 
 it('does not submit an empty prompt', async () => {
@@ -115,7 +117,7 @@ it('does not submit an empty prompt', async () => {
   vi.stubGlobal('fetch', fetchMock)
   await mount()
   await submit()
-  await typePrompt('   ')
+  await typePrompt(' '.repeat(3))
   await submit()
   expect(fetchMock).not.toHaveBeenCalled()
 })
@@ -129,7 +131,7 @@ it('keeps the prompt when no words match', async () => {
 
   expect(promptInput().value).toBe('nothing close')
   expect(host.textContent).toContain('No matching words.')
-  expect(window.location.pathname).toBe('/decks/new')
+  expect(globalThis.location.pathname).toBe('/decks/new')
   expect(host.querySelector('button.cta')?.hasAttribute('disabled')).toBe(false)
   const selected = host.querySelector<HTMLInputElement>('input[name="size"]:checked')
   expect(selected?.value).toBe('20')
@@ -142,7 +144,7 @@ it('shows the retry sentence when the build fails', async () => {
   await submit()
   expect(host.textContent).toContain('Could not build a deck. Try again.')
   expect(promptInput().value).toBe('tea')
-  expect(window.location.pathname).toBe('/decks/new')
+  expect(globalThis.location.pathname).toBe('/decks/new')
 })
 
 it('shows the retry sentence when the network fails', async () => {
@@ -153,7 +155,7 @@ it('shows the retry sentence when the network fails', async () => {
   await typePrompt('tea')
   await submit()
   expect(host.textContent).toContain('Could not build a deck. Try again.')
-  expect(window.location.pathname).toBe('/decks/new')
+  expect(globalThis.location.pathname).toBe('/decks/new')
 })
 
 it('signs out on 401', async () => {
@@ -162,7 +164,7 @@ it('signs out on 401', async () => {
   await typePrompt('tea')
   await submit()
   expect(clearUser).toHaveBeenCalledOnce()
-  expect(window.location.pathname).toBe('/decks/new')
+  expect(globalThis.location.pathname).toBe('/decks/new')
 })
 
 it('disables Build and shows Choosing words while the request is in flight', async () => {
@@ -170,7 +172,7 @@ it('disables Build and shows Choosing words while the request is in flight', asy
   vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => {
     release = resolve
   })))
-  const replace = vi.spyOn(window.history, 'replaceState')
+  const replace = vi.spyOn(globalThis.history, 'replaceState')
   await mount()
   await typePrompt('tea')
   await submit()

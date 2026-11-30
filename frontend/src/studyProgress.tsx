@@ -21,8 +21,7 @@ export function recordHard (
   progress: SessionProgress,
   wordId: number
 ): SessionProgress {
-  if (progress.hardIds.includes(wordId)) return progress
-  return { ...progress, hardIds: [...progress.hardIds, wordId] }
+  return progress.hardIds.includes(wordId) ? progress : { ...progress, hardIds: [...progress.hardIds, wordId] }
 }
 
 export function StudyProgress ({

@@ -191,7 +191,7 @@ export function Decks () {
     })
   }
 
-  const searching = query.trim().length > 0
+  const isSearching = query.trim().length > 0
   const named =
     categories === null ? null : decksMatchingName(categories, query)
   const publicNamed =
@@ -203,11 +203,11 @@ export function Decks () {
       ? []
       : named.filter((category) => category.public === false)
   const pinned =
-    publicNamed === null || searching
+    publicNamed === null || isSearching
       ? []
       : pinnedDecks(publicNamed, pinnedIds)
   const recent =
-    publicNamed === null || searching
+    publicNamed === null || isSearching
       ? []
       : recentlyPracticedDecks(publicNamed).filter(
         (category) => !pinnedIds.includes(category.id)
@@ -265,8 +265,9 @@ export function Decks () {
                 {customSection}
               </>
             )
-          : categories !== null
-            ? (
+          : categories === null
+            ? null
+            : (
                 <>
                   <label class='deck-search'>
                     <svg
@@ -287,36 +288,36 @@ export function Decks () {
                       aria-label='Search decks'
                       placeholder='Search decks'
                       value={query}
-                      onInput={(e) =>
-                        setQuery((e.target as HTMLInputElement).value)}
+                      onInput={(event) =>
+                        setQuery((event.target as HTMLInputElement).value)}
                     />
                   </label>
 
-                  {searching
+                  {isSearching
                     ? (
                         <>
                           {publicNamed !== null &&
                       publicNamed.length === 0 &&
                       customNamed.length === 0
                             ? <p class='subtitle'>No decks match.</p>
-                            : publicNamed !== null && publicNamed.length > 0
-                              ? (
-                                  <section class='list' aria-label='Decks'>
-                                    {publicNamed.map((category) => (
-                                      <DeckRow
-                                        key={category.id}
-                                        category={category}
-                                        pinned={pinnedIds.includes(category.id)}
-                                        available={
-                                          availableIds === null ||
+                            : (publicNamed !== null && publicNamed.length > 0
+                                ? (
+                                    <section class='list' aria-label='Decks'>
+                                      {publicNamed.map((category) => (
+                                        <DeckRow
+                                          key={category.id}
+                                          category={category}
+                                          pinned={pinnedIds.includes(category.id)}
+                                          available={
+                                            availableIds === null ||
                                     availableIds.has(category.id)
-                                        }
-                                        onTogglePin={onTogglePin}
-                                      />
-                                    ))}
-                                  </section>
-                                )
-                              : null}
+                                          }
+                                          onTogglePin={onTogglePin}
+                                        />
+                                      ))}
+                                    </section>
+                                  )
+                                : null)}
                           {customSection}
                         </>
                       )
@@ -351,8 +352,7 @@ export function Decks () {
                         </>
                       )}
                 </>
-              )
-            : null}
+              )}
     </>
   )
 }

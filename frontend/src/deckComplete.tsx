@@ -4,27 +4,27 @@ import { navigate } from './routes'
 function prefersReducedMotion (): boolean {
   return (
     typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches
   )
 }
 
 export function DeckComplete ({ scoreIncrease }: { scoreIncrease: number | null }) {
-  const showIncrease = scoreIncrease != null && scoreIncrease > 0
-  const floored = showIncrease ? Math.floor(scoreIncrease) : 0
-  const [showMeta, setShowMeta] = useState(() => !showIncrease || prefersReducedMotion())
+  const isShowIncrease = scoreIncrease != null && scoreIncrease > 0
+  const floored = isShowIncrease ? Math.floor(scoreIncrease) : 0
+  const [showMeta, setShowMeta] = useState(() => !isShowIncrease || prefersReducedMotion())
 
   useEffect(() => {
-    if (!showIncrease || prefersReducedMotion()) {
+    if (!isShowIncrease || prefersReducedMotion()) {
       setShowMeta(true)
       return
     }
     setShowMeta(false)
-  }, [showIncrease])
+  }, [isShowIncrease])
 
   return (
     <section class='caught-up deck-complete'>
       <h1 class='caught-up-title'>Deck complete</h1>
-      {showIncrease
+      {isShowIncrease
         ? (
             <div
               class='learner-score-increase'

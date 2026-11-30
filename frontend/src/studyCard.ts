@@ -15,7 +15,9 @@ export type TextSegment = {
   focus: boolean
 }
 
-/** Split a Chinese example so the headword can be accented. No match → one plain segment. */
+/**
+Split a Chinese example so the headword can be accented. No match → one plain segment.
+*/
 export function highlightHeadword (
   sentence: string,
   headword: string
@@ -27,7 +29,7 @@ export function highlightHeadword (
   let rest = sentence
   while (rest.length > 0) {
     const index = rest.indexOf(headword)
-    if (index < 0) {
+    if (index === -1) {
       segments.push({ text: rest, focus: false })
       break
     }
@@ -47,7 +49,7 @@ function hasExample (card: StudyCard): boolean {
 }
 
 export function cardPrompt (card: StudyCard): DisplayBlock[] {
-  const example = hasExample(card)
+  const isExample = hasExample(card)
 
   switch (card.mode) {
     case 'pinyin_to_en': {
@@ -60,7 +62,7 @@ export function cardPrompt (card: StudyCard): DisplayBlock[] {
           ]
         }
       ]
-      if (example) {
+      if (isExample) {
         blocks.push({
           role: 'example',
           lines: [
@@ -78,7 +80,7 @@ export function cardPrompt (card: StudyCard): DisplayBlock[] {
           lines: [{ text: card.answer_english, kind: 'english' }]
         }
       ]
-      if (example) {
+      if (isExample) {
         blocks.push({
           role: 'example',
           lines: [{ text: card.example_english, kind: 'english' }]
@@ -93,7 +95,7 @@ export function cardPrompt (card: StudyCard): DisplayBlock[] {
           lines: [{ text: card.answer_chinese, kind: 'chinese' }]
         }
       ]
-      if (example) {
+      if (isExample) {
         blocks.push({
           role: 'example',
           lines: [{ text: card.example_chinese, kind: 'chinese' }]
@@ -101,18 +103,19 @@ export function cardPrompt (card: StudyCard): DisplayBlock[] {
       }
       return blocks
     }
-    default:
+    default: {
       return [
         {
           role: 'word',
           lines: [{ text: card.example_chinese, kind: 'chinese' }]
         }
       ]
+    }
   }
 }
 
 export function cardReveal (card: StudyCard): DisplayBlock[] {
-  const example = hasExample(card)
+  const isExample = hasExample(card)
 
   switch (card.mode) {
     case 'pinyin_to_en': {
@@ -122,7 +125,7 @@ export function cardReveal (card: StudyCard): DisplayBlock[] {
           lines: [{ text: card.answer_english, kind: 'english' }]
         }
       ]
-      if (example) {
+      if (isExample) {
         blocks.push({
           role: 'example',
           lines: [{ text: card.example_english, kind: 'english' }]
@@ -140,7 +143,7 @@ export function cardReveal (card: StudyCard): DisplayBlock[] {
           ]
         }
       ]
-      if (example) {
+      if (isExample) {
         blocks.push({
           role: 'example',
           lines: [
@@ -161,7 +164,7 @@ export function cardReveal (card: StudyCard): DisplayBlock[] {
           ]
         }
       ]
-      if (example) {
+      if (isExample) {
         blocks.push({
           role: 'example',
           lines: [
@@ -172,13 +175,14 @@ export function cardReveal (card: StudyCard): DisplayBlock[] {
       }
       return blocks
     }
-    default:
+    default: {
       return [
         {
           role: 'word',
           lines: [{ text: card.answer_english, kind: 'english' }]
         }
       ]
+    }
   }
 }
 
@@ -195,6 +199,5 @@ export function gradeHard<T> (
 }
 
 export function gradeEasy<T> (queue: T[]): T[] {
-  if (queue.length === 0) return queue
-  return queue.slice(1)
+  return queue.length === 0 ? queue : queue.slice(1)
 }

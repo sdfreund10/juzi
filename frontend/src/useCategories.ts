@@ -31,19 +31,19 @@ export function useCategories (): {
       return
     }
 
-    let cancelled = false
+    let isCancelled = false
 
     async function load () {
       try {
         const rows = await fetchCategories()
-        if (cancelled) return
+        if (isCancelled) return
         writeOfflineCategories(rows)
         setCategories(rows)
         setError(null)
         startOfflinePrefetch(rows, user!.proficiency_level)
-      } catch (err) {
-        if (cancelled) return
-        if (err instanceof ApiError && err.status === 401) {
+      } catch (error_) {
+        if (isCancelled) return
+        if (error_ instanceof ApiError && error_.status === 401) {
           clearUser()
           return
         }
@@ -60,7 +60,7 @@ export function useCategories (): {
 
     load().catch(() => {})
     return () => {
-      cancelled = true
+      isCancelled = true
     }
   }, [user, offline])
 
@@ -74,12 +74,12 @@ export function useCategory (categoryId: number): {
   error: string | null
 } {
   const { categories, error } = useCategories()
-  const ready = categories !== null
+  const isReady = categories !== null
   const category = categories?.find((row) => row.id === categoryId) ?? null
   return {
     category,
-    ready,
-    missing: ready && error === null && category === null,
+    ready: isReady,
+    missing: isReady && error === null && category === null,
     error
   }
 }

@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { ApiError, login, type AuthUser } from './api'
 import { Brand } from './brand'
 
-type LoginProps = {
+type LoginProperties = {
   onSuccess: (user: AuthUser) => void
   bootError?: string | null
 }
 
-export function Login ({ onSuccess, bootError = null }: LoginProps) {
+export function Login ({ onSuccess, bootError = null }: LoginProperties) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -25,12 +25,12 @@ export function Login ({ onSuccess, bootError = null }: LoginProps) {
     try {
       const user = await login(email.trim(), password)
       onSuccess(user)
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 400) {
-        setError(err.message)
-      } else {
-        setError('Could not sign in. Try again.')
-      }
+    } catch (error_) {
+      setError(
+        error_ instanceof ApiError && error_.status === 400
+          ? error_.message
+          : 'Could not sign in. Try again.'
+      )
     } finally {
       setSubmitting(false)
     }
@@ -54,7 +54,7 @@ export function Login ({ onSuccess, bootError = null }: LoginProps) {
             autocomplete='email'
             required
             value={email}
-            onInput={(e) => setEmail((e.target as HTMLInputElement).value)}
+            onInput={(event) => setEmail((event.target as HTMLInputElement).value)}
           />
         </label>
         <label>
@@ -65,7 +65,7 @@ export function Login ({ onSuccess, bootError = null }: LoginProps) {
             autocomplete='current-password'
             required
             value={password}
-            onInput={(e) => setPassword((e.target as HTMLInputElement).value)}
+            onInput={(event) => setPassword((event.target as HTMLInputElement).value)}
           />
         </label>
         {banner && (

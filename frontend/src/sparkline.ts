@@ -1,4 +1,6 @@
-/** Build an SVG path for a sparkline. Empty input yields an empty string. */
+/**
+Build an SVG path for a sparkline. Empty input yields an empty string.
+*/
 export function sparklinePath (
   values: number[],
   width: number,
@@ -16,9 +18,7 @@ export function sparklinePath (
 
   const points = values.map((value, index) => {
     const x =
-      values.length === 1
-        ? padding + innerWidth / 2
-        : padding + (index / (values.length - 1)) * innerWidth
+      padding + (values.length === 1 ? innerWidth / 2 : (index / (values.length - 1)) * innerWidth)
     const y =
       span === 0
         ? padding + innerHeight / 2

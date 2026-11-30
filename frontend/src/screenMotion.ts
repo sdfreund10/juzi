@@ -4,32 +4,41 @@ export type ScreenMotionKind = 'forward' | 'back' | 'fade' | 'none'
 
 export function routeDepth (route: Route): number {
   switch (route.name) {
-    case 'home':
+    case 'home': {
       return 0
+    }
     case 'install':
     case 'proficiency':
     case 'deck-new':
-    case 'session-new':
+    case 'session-new': {
       return 1
-    case 'session':
+    }
+    case 'session': {
       return 2
+    }
   }
 }
 
 export function routeKey (route: Route): string {
   switch (route.name) {
-    case 'home':
+    case 'home': {
       return 'home'
-    case 'install':
+    }
+    case 'install': {
       return 'install'
-    case 'proficiency':
+    }
+    case 'proficiency': {
       return 'proficiency'
-    case 'deck-new':
+    }
+    case 'deck-new': {
       return 'deck-new'
-    case 'session-new':
+    }
+    case 'session-new': {
       return `session-new:${route.categoryId}`
-    case 'session':
+    }
+    case 'session': {
       return `session:${route.categoryId}:${serializeDifficulties(route.difficulties)}`
+    }
   }
 }
 

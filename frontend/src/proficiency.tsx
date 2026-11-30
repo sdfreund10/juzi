@@ -33,16 +33,16 @@ export function ProficiencyStep () {
       const nextUser = await setProficiencyLevel(selected)
       setUser(nextUser)
       navigate({ name: 'home' }, { replace: !isEdit })
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
+    } catch (error_) {
+      if (error_ instanceof ApiError && error_.status === 401) {
         clearUser()
         return
       }
-      if (err instanceof ApiError && err.status === 400) {
-        setError(err.message)
-      } else {
-        setError('Could not save your level. Try again.')
-      }
+      setError(
+        error_ instanceof ApiError && error_.status === 400
+          ? error_.message
+          : 'Could not save your level. Try again.'
+      )
       setSubmitting(false)
     }
   }
@@ -109,7 +109,7 @@ export function ProficiencyStep () {
           disabled={!canConfirm}
           onClick={() => { confirm().catch(() => {}) }}
         >
-          {submitting ? 'Saving…' : isEdit ? 'Save changes' : 'Confirm'}
+          {submitting ? 'Saving…' : (isEdit ? 'Save changes' : 'Confirm')}
         </button>
       </div>
 
