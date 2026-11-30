@@ -45,9 +45,7 @@ ALLOWED_HOSTS = tuple(
 )
 
 _CSRF_ORIGINS = os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",")
-CSRF_TRUSTED_ORIGINS = tuple(
-    origin.strip() for origin in _CSRF_ORIGINS if origin.strip()
-)
+CSRF_TRUSTED_ORIGINS = tuple(origin.strip() for origin in _CSRF_ORIGINS if origin.strip())
 
 
 # Application definition
