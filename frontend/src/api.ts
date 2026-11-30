@@ -27,10 +27,10 @@ export type AuthUser = {
 export type AuthState =
   | AuthUser
   | {
-      authenticated: false
-      email: null
-      proficiency_level: null
-    }
+    authenticated: false
+    email: null
+    proficiency_level: null
+  }
 
 type RequestOptions = {
   method?: string

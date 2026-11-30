@@ -11,7 +11,7 @@ import {
 export function useCategories (): {
   categories: Category[] | null
   error: string | null
-  } {
+} {
   const { user, offline, clearUser } = useAuth()
   const [categories, setCategories] = useState<Category[] | null>(null)
   const [error, setError] = useState<string | null>(null)

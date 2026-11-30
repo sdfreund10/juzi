@@ -70,12 +70,12 @@ function LineText ({
   return highlightHeadword(line.text, headword).map((segment, index) =>
     segment.focus
       ? (
-        <span key={`${index}-${segment.text}`} class='example-focus'>
-          {segment.text}
-        </span>
+          <span key={`${index}-${segment.text}`} class='example-focus'>
+            {segment.text}
+          </span>
         )
       : (
-        <span key={`${index}-${segment.text}`}>{segment.text}</span>
+          <span key={`${index}-${segment.text}`}>{segment.text}</span>
         )
   )
 }
@@ -237,130 +237,130 @@ function StudySessionView ({
         </button>
         {revealed && !done && !offline
           ? (
-            <button
-              type='button'
-              class='study-action study-flag'
-              aria-label={flagged ? 'Flagged for review' : 'Flag for review'}
-              aria-pressed={flagged}
-              disabled={flagged || undoing}
-              onClick={onFlag}
-            >
-              <img
-                class='study-flag-icon'
-                src={flagged ? '/icons/flag-filled.png' : '/icons/flag-outline.png'}
-                alt=''
-                width='14'
-                height='14'
-              />
-            </button>
+              <button
+                type='button'
+                class='study-action study-flag'
+                aria-label={flagged ? 'Flagged for review' : 'Flag for review'}
+                aria-pressed={flagged}
+                disabled={flagged || undoing}
+                onClick={onFlag}
+              >
+                <img
+                  class='study-flag-icon'
+                  src={flagged ? '/icons/flag-filled.png' : '/icons/flag-outline.png'}
+                  alt=''
+                  width='14'
+                  height='14'
+                />
+              </button>
             )
           : null}
       </div>
 
       {done
         ? (
-          <div key='deck-complete' class='study-body study-card-enter'>
-            <DeckComplete scoreIncrease={scoreIncrease} />
-          </div>
+            <div key='deck-complete' class='study-body study-card-enter'>
+              <DeckComplete scoreIncrease={scoreIncrease} />
+            </div>
           )
         : (
-          <>
-            <div
-              key={card.word_id}
-              class={`study-body study-card-enter${revealed ? '' : ' reveal-target'}`}
-              ref={bodyRef}
-              role={revealed ? 'region' : 'button'}
-              aria-label={revealed ? 'Study card' : undefined}
-              tabIndex={0}
-              onClick={revealed ? undefined : () => setRevealed(true)}
-              onKeyDown={
-                revealed
-                  ? undefined
-                  : (event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault()
-                        setRevealed(true)
+            <>
+              <div
+                key={card.word_id}
+                class={`study-body study-card-enter${revealed ? '' : ' reveal-target'}`}
+                ref={bodyRef}
+                role={revealed ? 'region' : 'button'}
+                aria-label={revealed ? 'Study card' : undefined}
+                tabIndex={0}
+                onClick={revealed ? undefined : () => setRevealed(true)}
+                onKeyDown={
+                  revealed
+                    ? undefined
+                    : (event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault()
+                          setRevealed(true)
+                        }
                       }
-                    }
-              }
-            >
-              <DisplayBlocks
-                blocks={cardPrompt(card)}
-                face='prompt'
-                headword={card.answer_chinese}
-              />
+                }
+              >
+                <DisplayBlocks
+                  blocks={cardPrompt(card)}
+                  face='prompt'
+                  headword={card.answer_chinese}
+                />
+                {revealed
+                  ? (
+                      <DisplayBlocks
+                        blocks={cardReveal(card)}
+                        face='answer'
+                        headword={card.answer_chinese}
+                      />
+                    )
+                  : (
+                      <p class='hint'>Tap anywhere to reveal</p>
+                    )}
+              </div>
               {revealed
                 ? (
-                  <DisplayBlocks
-                    blocks={cardReveal(card)}
-                    face='answer'
-                    headword={card.answer_chinese}
-                  />
-                  )
-                : (
-                  <p class='hint'>Tap anywhere to reveal</p>
-                  )}
-            </div>
-            {revealed
-              ? (
-                <>
-                  <div class='grade-zones' aria-label='Grade card'>
-                    <button
-                      type='button'
-                      class='grade-zone hard'
-                      disabled={undoing}
-                      onClick={() => onGrade(true)}
-                    >
-                      Hard
-                      <small>back soon</small>
-                    </button>
-                    <button
-                      type='button'
-                      class='grade-zone easy'
-                      disabled={undoing}
-                      onClick={() => onGrade(false)}
-                    >
-                      Easy
-                      <small>later</small>
-                    </button>
-                  </div>
-                  {confirmFlag
-                    ? (
-                      <div
-                        class='study-flag-confirm study-flag-enter'
-                        role='dialog'
-                        aria-modal='true'
-                        aria-labelledby='flag-confirm-copy'
-                      >
-                        <div class='study-flag-confirm-panel'>
-                          <p id='flag-confirm-copy'>What's wrong with this card?</p>
-                          <div class='study-flag-confirm-actions'>
-                            {FLAG_REASONS.map(({ value, label }) => (
-                              <button
-                                key={value}
-                                type='button'
-                                class='btn study-flag-reason'
-                                onClick={() => onConfirmFlag(value)}
-                              >
-                                {label}
-                              </button>
-                            ))}
-                            <button
-                              type='button'
-                              class='btn ghost'
-                              onClick={() => setConfirmFlag(false)}
-                            >
-                              Cancel
-                            </button>
-                          </div>
-                        </div>
+                    <>
+                      <div class='grade-zones' aria-label='Grade card'>
+                        <button
+                          type='button'
+                          class='grade-zone hard'
+                          disabled={undoing}
+                          onClick={() => onGrade(true)}
+                        >
+                          Hard
+                          <small>back soon</small>
+                        </button>
+                        <button
+                          type='button'
+                          class='grade-zone easy'
+                          disabled={undoing}
+                          onClick={() => onGrade(false)}
+                        >
+                          Easy
+                          <small>later</small>
+                        </button>
                       </div>
-                      )
-                    : null}
-                </>
-                )
-              : null}
-          </>
+                      {confirmFlag
+                        ? (
+                            <div
+                              class='study-flag-confirm study-flag-enter'
+                              role='dialog'
+                              aria-modal='true'
+                              aria-labelledby='flag-confirm-copy'
+                            >
+                              <div class='study-flag-confirm-panel'>
+                                <p id='flag-confirm-copy'>What's wrong with this card?</p>
+                                <div class='study-flag-confirm-actions'>
+                                  {FLAG_REASONS.map(({ value, label }) => (
+                                    <button
+                                      key={value}
+                                      type='button'
+                                      class='btn study-flag-reason'
+                                      onClick={() => onConfirmFlag(value)}
+                                    >
+                                      {label}
+                                    </button>
+                                  ))}
+                                  <button
+                                    type='button'
+                                    class='btn ghost'
+                                    onClick={() => setConfirmFlag(false)}
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          )
+                        : null}
+                    </>
+                  )
+                : null}
+            </>
           )}
     </div>
   )

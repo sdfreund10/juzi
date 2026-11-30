@@ -24,14 +24,14 @@ export function LearnerScoreStrip ({
       >
         {path
           ? (
-            <path
-              d={path}
-              fill='none'
-              stroke='currentColor'
-              stroke-width='1.75'
-              stroke-linecap='round'
-              stroke-linejoin='round'
-            />
+              <path
+                d={path}
+                fill='none'
+                stroke='currentColor'
+                stroke-width='1.75'
+                stroke-linecap='round'
+                stroke-linejoin='round'
+              />
             )
           : null}
       </svg>

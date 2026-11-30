@@ -15,7 +15,7 @@ The most important quality of written code is simplicity and readability. Write 
 - Start with the expected path. Add edge-case handling and defensive error paths when a real, observed, or required case calls for them; speculative handling adds complexity and makes behavior harder to understand.
 - Apply YAGNI: implement current requirements, not hypothetical future features or flexibility. Add extension points only when a present need justifies them.
 - Watch for code smells such as long methods, oversized classes, duplication, dead code, speculative generality, and excessive coupling. Use [Refactoring.Guru's catalog](https://refactoring.guru/refactoring/smells) as a diagnostic guide; address a smell when doing so makes the code easier to understand or change, not by applying refactorings mechanically.
-- Follow the existing stack and conventions: Django and Django REST Framework, Preact and TypeScript, Ruff, and the configured project tooling.
+- Follow the existing stack and conventions: Django and Django REST Framework, Preact and TypeScript, Ruff, flake8 with wemake-python-styleguide plus the local JUZ plugin, ESLint (neostandard), and the configured project tooling.
 - Write idiomatic JavaScript and TypeScript. Use async functions, object and array destructuring, nullish coalescing, and functional composition where they make intent clearer; avoid clever or overly chained expressions that are harder to read.
 - Write idiomatic Python. Use type hints, decorators, and comprehensions where they make intent clearer; prefer a straightforward loop or explicit code when it is easier to understand.
 
@@ -37,4 +37,4 @@ The most important quality of written code is simplicity and readability. Write 
 
 - Keep changes focused and explain meaningful tradeoffs.
 - Verify changes with relevant checks when the task calls for verification; report what was run and any limits.
-- Read and maintain [`.agents/Memories.md`](.agents/Memories.md) (local only, gitignored) for project-specific lessons from code reviews and pushback on prior work.
+- Use this file and `.agents/Memories.md` for product and code decisions. When feedback on product or development work yields a lesson, append it to `.agents/Memories.md`. Never add memories to this file.
