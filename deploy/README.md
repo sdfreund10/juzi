@@ -203,7 +203,7 @@ sudo -u juzi -H bash /var/www/juzi/deploy/dump_catalog.sh
 
 That writes the gzip. Upload `catalog.sql.gz` to the `juzi-data` Space as a **public** object via the DigitalOcean control panel (same pattern as `prepped_cards.json`). Example URL for `JUZI_CATALOG_URL`: `https://juzi-data.sfo3.digitaloceanspaces.com/catalog.sql.gz`.
 
-On a dev machine, migrate first so the tables exist, set `JUZI_CATALOG_URL` in `.env`, then run `make pull-catalog` (or `bash deploy/load_catalog.sh`). That downloads the object and loads it into `DATABASE_URL`. It prints the target database and asks before writing. It continues only after an explicit `yes`. Pass `--yes` only for automated local/cloud boots. The load replaces the catalog and deletes local practice rows. Truncating words also clears embeddings and category links. It does not load or delete users. Owned category rows stay, without their word links. It refuses when `DATABASE_URL` is a non-local host. `make embed-words` stays the way to rebuild vectors instead.
+On a dev machine, migrate first so the tables exist, set `JUZI_CATALOG_URL` in `.env`, then run `make pull-catalog` (or `bash deploy/load_catalog.sh`). That downloads the object and loads it into `DATABASE_URL`. It prints the target database and asks before writing. It continues only after an explicit `yes`. Pass `--yes` only for automated local/cloud boots. The load truncates shared catalog tables (`api_word` cascade, `api_category`) and applies the dump COPY + setval as-is — no category id remapping. It does not load or delete users. It refuses when `DATABASE_URL` is a non-local host, and refuses if owned (learner) categories already exist. `make embed-words` stays the way to rebuild vectors instead.
 
 ## GitHub Actions secrets
 

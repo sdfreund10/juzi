@@ -47,12 +47,18 @@ def diverge(story: SimpleNamespace) -> None:
     rewind_ids()
 
 
+def clear_owned_categories() -> None:
+    """Load refuses owned decks; clear them after dump proves they are excluded."""
+    Category.objects.filter(owner__isnull=False).delete()
+
+
 def roundtrip(tmp_path: Path) -> SimpleNamespace:
     story = SimpleNamespace()
     seed(story)
     story.harness = Harness(tmp_path, database_url(_HOST))
     exchange(story)
     diverge(story)
+    clear_owned_categories()
     story.loaded = run_load(story.harness, _CONFIRM)
     story.runs = (*story.runs, story.loaded)
     return story

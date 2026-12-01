@@ -8,6 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import psycopg
+
 from api.catalog.config import (
     CatalogError,
     database_name,
@@ -17,74 +19,17 @@ from api.catalog.config import (
 from api.catalog.locality import database_host, require_local_database_url
 
 _STOPPED = "Stopped. No changes were made."
-SETVAL_PREFIX = "DO $$\nBEGIN\n  PERFORM setval("
+_OWNED = (
+    "refusing to load; owned categories already exist. "
+    "Load targets an empty shared catalog (no learner decks)."
+)
 
 HEADER = (
     "BEGIN;\n"
     "SET LOCAL client_min_messages TO warning;\n"
     "TRUNCATE TABLE api_word CASCADE;\n"
-    "DELETE FROM api_category WHERE owner_id IS NULL;\n"
-    "CREATE TEMP TABLE catalog_category (\n"
-    "  id integer NOT NULL,\n"
-    "  name varchar(100) NOT NULL,\n"
-    "  owner_id integer\n"
-    ");\n"
-    "CREATE TEMP TABLE catalog_word_category (\n"
-    "  id integer NOT NULL,\n"
-    "  word_id integer NOT NULL,\n"
-    "  category_id integer NOT NULL\n"
-    ");\n"
-    "CREATE TEMP TABLE catalog_category_remap (\n"
-    "  old_id integer PRIMARY KEY,\n"
-    "  new_id integer NOT NULL\n"
-    ");\n"
+    "TRUNCATE TABLE api_category CASCADE;\n"
 )
-
-REMAP = (
-    "DO $$\n"
-    "DECLARE\n"
-    "  staged record;\n"
-    "  new_id integer;\n"
-    "BEGIN\n"
-    "  FOR staged IN\n"
-    "    SELECT id, name, owner_id FROM catalog_category ORDER BY id\n"
-    "  LOOP\n"
-    "    INSERT INTO api_category (name, owner_id)\n"
-    "    VALUES (staged.name, staged.owner_id)\n"
-    "    RETURNING id INTO new_id;\n"
-    "    INSERT INTO catalog_category_remap (old_id, new_id)\n"
-    "    VALUES (staged.id, new_id);\n"
-    "  END LOOP;\n"
-    "END $$;\n"
-    "INSERT INTO word_category (word_id, category_id)\n"
-    "SELECT staged.word_id, remap.new_id\n"
-    "FROM catalog_word_category AS staged\n"
-    "JOIN catalog_category_remap AS remap ON remap.old_id = staged.category_id\n"
-    "ORDER BY staged.id;\n"
-)
-
-SETVAL = (
-    "DO $$\n"
-    "BEGIN\n"
-    "  PERFORM setval("
-    "pg_get_serial_sequence('api_word', 'id'), "
-    "COALESCE((SELECT MAX(id) FROM api_word), 1), "
-    "(SELECT MAX(id) FROM api_word) IS NOT NULL);\n"
-    "  PERFORM setval("
-    "pg_get_serial_sequence('api_category', 'id'), "
-    "COALESCE((SELECT MAX(id) FROM api_category), 1), "
-    "(SELECT MAX(id) FROM api_category) IS NOT NULL);\n"
-    "  PERFORM setval("
-    "pg_get_serial_sequence('api_wordembedding', 'id'), "
-    "COALESCE((SELECT MAX(id) FROM api_wordembedding), 1), "
-    "(SELECT MAX(id) FROM api_wordembedding) IS NOT NULL);\n"
-    "  PERFORM setval("
-    "pg_get_serial_sequence('word_category', 'id'), "
-    "COALESCE((SELECT MAX(id) FROM word_category), 1), "
-    "(SELECT MAX(id) FROM word_category) IS NOT NULL);\n"
-    "END $$;\n"
-)
-
 FOOTER = "COMMIT;\n"
 
 
@@ -93,7 +38,9 @@ def _announce(url: str, *, assume_yes: bool) -> None:
     db_name = database_name(url)
     db_where = "a local socket" if db_host == "" else db_host
     sys.stdout.write(f"Target database: {db_name} on {db_where}\n")
-    sys.stdout.write("This replaces the catalog and deletes local practice rows.\n")
+    sys.stdout.write(
+        "This replaces the shared catalog. Refuses if owned categories exist.\n",
+    )
     if not (assume_yes or os.environ.get("JUZI_LOAD_CATALOG_YES", "").strip() == "1"):
         sys.stdout.write("Type yes to continue: ")
         sys.stdout.flush()
@@ -103,6 +50,16 @@ def _announce(url: str, *, assume_yes: bool) -> None:
     require_local_database_url(url)
 
 
+def _refuse_owned_categories(url: str) -> None:
+    with psycopg.connect(url) as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "SELECT EXISTS (SELECT 1 FROM api_category WHERE owner_id IS NOT NULL)",
+            )
+            if cursor.fetchone()[0]:
+                raise CatalogError(_OWNED)
+
+
 def _script_from_gzip(path: Path) -> bytes:
     try:
         body = gzip.decompress(path.read_bytes()).decode()
@@ -110,12 +67,7 @@ def _script_from_gzip(path: Path) -> bytes:
         raise CatalogError(f"Could not read {path}: {exc}") from exc
     except UnicodeDecodeError as exc:
         raise CatalogError(f"Could not read {path}: {exc}") from exc
-    staged = body.replace("COPY api_category (", "COPY catalog_category (")
-    staged = staged.replace("COPY word_category (", "COPY catalog_word_category (")
-    setval_at = staged.find(SETVAL_PREFIX)
-    if setval_at != -1:
-        staged = staged[:setval_at]
-    return (HEADER + staged + REMAP + SETVAL + FOOTER).encode()
+    return (HEADER + body + FOOTER).encode()
 
 
 def _apply_sql(url: str, script: bytes) -> None:
@@ -151,10 +103,6 @@ def load_catalog(
 
     url = database_url or require_database_url()
     _announce(url, assume_yes=assume_yes)
-    # Truncate words in this transaction so a failed copy leaves the database
-    # unchanged. CASCADE clears embeddings, category links, and practice rows.
-    # Unowned categories survive that truncate, so delete them before the copy
-    # replaces the shared decks. Owned categories and users stay. Shared
-    # category rows stage into temp tables and remap onto fresh ids so they
-    # cannot collide with owned category primary keys.
+    _refuse_owned_categories(url)
+    # Truncate shared tables, then apply the dump COPY + setval as-is.
     _apply_sql(url, _script_from_gzip(catalog_path))

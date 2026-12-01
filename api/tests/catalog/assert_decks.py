@@ -13,14 +13,11 @@ def assert_decks(story: SimpleNamespace) -> None:
     assert not Word.objects.filter(chinese="本地").exists()
     assert Category.objects.filter(name=_TOPIC).exists()
     assert not Category.objects.filter(name="Local only").exists()
-    owned = Category.objects.get(name=_PRIVATE)
-    assert owned.owner_id == story.user.id
+    assert not Category.objects.filter(name=_PRIVATE).exists()
 
 
 def assert_links(story: SimpleNamespace) -> None:
-    owned = Category.objects.get(name=_PRIVATE)
     restored = Word.objects.get(chinese=_LOVE)
-    assert not WordCategory.objects.filter(category=owned).exists()
     linked = WordCategory.objects.filter(word=restored, category__name=_TOPIC)
     assert linked.exists()
     assert UserWord.objects.count() == 0
@@ -28,7 +25,7 @@ def assert_links(story: SimpleNamespace) -> None:
 
 
 def assert_ids(story: SimpleNamespace) -> None:
-    # Shared categories remap onto fresh ids, so sequences follow post-load MAX.
+    # Sequences follow the dump setval (post-load MAX).
     word_ceiling = Word.objects.order_by("-id").values_list("id", flat=True).first()
     category_ceiling = Category.objects.order_by("-id").values_list("id", flat=True).first()
     created = Word.objects.create(chinese="新", pinyin="xīn", english_basic="new")
