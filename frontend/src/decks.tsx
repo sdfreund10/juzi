@@ -164,7 +164,7 @@ function DeckSection ({
 }
 
 export function Decks () {
-  const { offline, didRestoreConnection } = useAuth()
+  const { offline, retryConnection } = useAuth()
   const { categories, error } = useCategories()
   const { snapshot } = useLearnerScore()
   const [query, setQuery] = useState('')
@@ -177,7 +177,7 @@ export function Decks () {
     if (retrying) return
     setRetrying(true)
     try {
-      await didRestoreConnection()
+      await retryConnection()
     } finally {
       setRetrying(false)
     }

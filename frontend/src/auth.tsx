@@ -19,7 +19,7 @@ type AuthContextValue = {
   setUser: (user: AuthUser) => void
   clearUser: () => void
   enterOffline: () => void
-  didRestoreConnection: () => Promise<boolean>
+  retryConnection: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -120,9 +120,9 @@ export function AuthProvider ({ children }: { children: ComponentChildren }) {
     setBootError(null)
   }
 
-  async function didRestoreConnection (): Promise<boolean> {
+  async function retryConnection (): Promise<void> {
     const healthy = await isHealthy()
-    if (!healthy) return false
+    if (!healthy) return
     try {
       const me = await fetchMe()
       if (me.authenticated) {
@@ -138,15 +138,12 @@ export function AuthProvider ({ children }: { children: ComponentChildren }) {
       setOffline(false)
       setConnectionLost(false)
       setBootError(null)
-      return true
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         setSessionUser(null)
         setOffline(false)
         setConnectionLost(false)
-        return true
       }
-      return false
     }
   }
 
@@ -162,7 +159,7 @@ export function AuthProvider ({ children }: { children: ComponentChildren }) {
         setUser,
         clearUser,
         enterOffline,
-        didRestoreConnection
+        retryConnection
       }}
     >
       {children}
