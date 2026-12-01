@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cloud Agent boot: Postgres, schema, vocabulary, and DEBUG login accounts.
+# Cloud Agent boot: Postgres, schema, catalog restore, and DEBUG login accounts.
 # Processes started here do not survive into the next Build.
 set -euo pipefail
 
@@ -31,7 +31,8 @@ for db in juzi_development juzi_test; do
   sudo -u postgres psql -d "${db}" -c "CREATE EXTENSION IF NOT EXISTS vector;"
 done
 
-# Dashboard secrets are already in the environment. load_dotenv does not override them.
+# Dashboard env (including JUZI_CATALOG_URL) is already in the process environment.
+# Catalog CLI load_dotenv does not override ambient values.
 if [[ ! -f .env ]]; then
   cat > .env <<'EOF'
 DJANGO_SECRET_KEY=django-insecure-cloud-agent-dev-only
@@ -44,5 +45,5 @@ EOF
 fi
 
 uv run python manage.py migrate
-uv run python manage.py seed_hsk
+uv run python -m api.catalog ensure
 uv run python manage.py seed_users

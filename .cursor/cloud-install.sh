@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cloud Agent Build: system packages, Python/Node deps, SPA, vocabulary file.
+# Cloud Agent Build: system packages, Python/Node deps, SPA.
 # Idempotent. Do not start long-running processes; disk state is what persists.
 set -euo pipefail
 
@@ -42,17 +42,6 @@ fi
 uv sync --locked --group dev
 npm --prefix frontend ci
 npm --prefix frontend run build
-
-cards="data/hsk/prepped_cards.json"
-if [[ ! -s "${cards}" ]]; then
-  url="$(sed -n 's/^REMOTE_CARDS_URL = "\(.*\)"$/\1/p' api/management/commands/seed_hsk.py)"
-  if [[ -z "${url}" ]]; then
-    echo "Could not read REMOTE_CARDS_URL from seed_hsk.py" >&2
-    exit 1
-  fi
-  mkdir -p data/hsk
-  curl -fsSL --retry 3 -o "${cards}" "${url}"
-fi
 
 # Apt starts Postgres. Stop it so the Build snapshot is a clean data directory.
 sudo service postgresql stop

@@ -64,8 +64,8 @@ The most important quality of written code is simplicity and readability. Write 
 
 ## Cursor Cloud specific instructions
 
-`.cursor/cloud-install.sh` runs during a Build (uv, Node matching the frontend engines floor, apt Postgres with pgvector on the VM — not Docker — `frontend/dist`, cached `data/hsk/prepped_cards.json`). `.cursor/cloud-start.sh` runs on each boot: start Postgres, migrate, `seed_hsk`, and `seed_users`. Django same-origin only on port 8000 (no Vite terminal). Catalog restore lands later; do not re-embed words on every boot.
+`.cursor/cloud-install.sh` runs during a Build (uv, Node matching the frontend engines floor, apt Postgres with pgvector on the VM — not Docker — `frontend/dist`). It does not cache `seed_hsk` / `prepped_cards.json`. `.cursor/cloud-start.sh` runs on each boot: start Postgres, migrate, `python -m api.catalog ensure` (skips when embeddings exist or `JUZI_CATALOG_URL` is unset; otherwise download + `load --yes`), then `seed_users`. Django same-origin only on port 8000 (no Vite terminal). Do not re-embed words on every boot; do not use `seed_hsk` as the cloud catalog path.
 
-Dev logins come from `seed_users` (`admin@test.com`, `ux-agent@test.com`). `OPENROUTER_API_KEY` is optional and is a Cursor Runtime Secret, not a file in the repo. Leave it unset to skip card analysis, embeddings, and live deck evals. Do not run `make embed-words` unless asked. Do not put production droplet secrets in this environment.
+Dev logins come from `seed_users` (`admin@test.com`, `ux-agent@test.com`). Set `JUZI_CATALOG_URL` to the public DigitalOcean Spaces HTTPS URL for `catalog.sql.gz` (example: `https://juzi-data.sfo3.digitaloceanspaces.com/catalog.sql.gz`) as a Cloud Agents environment variable or secret so catalog restore works. `OPENROUTER_API_KEY` is optional and is a Runtime Secret. Leave it unset to skip card analysis, live embed, and live deck evals. Do not run `make embed-words` unless asked. Do not put production droplet secrets in this environment.
 
 Tests: `uv run pytest` and `npm --prefix frontend test`. After frontend edits, rebuild with `npm --prefix frontend run build` so port 8000 serves the change.
