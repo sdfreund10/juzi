@@ -22,8 +22,11 @@ from api.services.scheduling import (
 from api.services.sessions import EmptySessionError, build_session
 from api.study_views.payloads import session_payload, user_word_payload
 
+HTTP_POST = "POST"
+DETAIL_KEY = "detail"
 
-@api_view(["POST"])
+
+@api_view([HTTP_POST])
 @permission_classes([IsAuthenticated])
 def create_session(request: Request) -> Response:
     serializer = CreateSessionSerializer(data=request.data)
@@ -36,12 +39,12 @@ def create_session(request: Request) -> Response:
         category = Category.objects.get(pk=category_id)
     except Category.DoesNotExist:
         return Response(
-            {"detail": "Category not found."},
+            {DETAIL_KEY: "Category not found."},
             status=status.HTTP_404_NOT_FOUND,
         )
     if category.owner_id is not None and category.owner_id != request.user.id:
         return Response(
-            {"detail": "Category not found."},
+            {DETAIL_KEY: "Category not found."},
             status=status.HTTP_404_NOT_FOUND,
         )
 
@@ -53,14 +56,14 @@ def create_session(request: Request) -> Response:
         )
     except EmptySessionError:
         return Response(
-            {"detail": "No cards match."},
+            {DETAIL_KEY: "No cards match."},
             status=status.HTTP_400_BAD_REQUEST,
         )
 
     return Response(session_payload(session), status=status.HTTP_200_OK)
 
 
-@api_view(["POST"])
+@api_view([HTTP_POST])
 @permission_classes([IsAuthenticated])
 def rate_card(request: Request) -> Response:
     # TODO: add custom Sentry tracing once available; this path must stay fast.
@@ -76,7 +79,7 @@ def rate_card(request: Request) -> Response:
         )
     except UserWordNotFoundError:
         return Response(
-            {"detail": "Word progress not found."},
+            {DETAIL_KEY: "Word progress not found."},
             status=status.HTTP_404_NOT_FOUND,
         )
 
@@ -86,7 +89,7 @@ def rate_card(request: Request) -> Response:
     )
 
 
-@api_view(["POST"])
+@api_view([HTTP_POST])
 @permission_classes([IsAuthenticated])
 def undo_card_rating(request: Request) -> Response:
     # Trusts client `previous`; see undo_rating docstring for the known race.
@@ -95,16 +98,16 @@ def undo_card_rating(request: Request) -> Response:
     try:
         undo_rating(user=request.user, **serializer.validated_data)
     except UserWordNotFoundError:
-        return Response({"detail": "Word progress not found."}, status=status.HTTP_404_NOT_FOUND)
+        return Response({DETAIL_KEY: "Word progress not found."}, status=status.HTTP_404_NOT_FOUND)
     except RatingNotUndoableError:
         return Response(
-            {"detail": "A newer rating was saved."},
+            {DETAIL_KEY: "A newer rating was saved."},
             status=status.HTTP_409_CONFLICT,
         )
     return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-@api_view(["POST"])
+@api_view([HTTP_POST])
 @permission_classes([IsAuthenticated])
 def flag_word(request: Request) -> Response:
     serializer = FlagWordSerializer(data=request.data)
@@ -114,7 +117,7 @@ def flag_word(request: Request) -> Response:
         word = Word.objects.get(pk=serializer.validated_data["word_id"])
     except Word.DoesNotExist:
         return Response(
-            {"detail": "Word not found."},
+            {DETAIL_KEY: "Word not found."},
             status=status.HTTP_404_NOT_FOUND,
         )
 
