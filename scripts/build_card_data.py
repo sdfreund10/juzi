@@ -15,12 +15,10 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from card_build.cards import (  # noqa: E402
-    LEVELS,
-    build_cards,
-    build_cards_from_entries,
-)
-from card_build.meanings import choose_english_basic, useful_meanings  # noqa: E402
+from card_build.cards import LEVELS, build_cards  # noqa: E402
+from card_build.cards import build_cards_from_entries as build_cards_from_entries  # noqa: E402
+from card_build.meanings import choose_english_basic as choose_english_basic  # noqa: E402
+from card_build.meanings import useful_meanings as useful_meanings  # noqa: E402
 
 ROOT = SCRIPTS_DIR.parent
 DEFAULT_RAW = ROOT / "data" / "hsk" / "raw"
