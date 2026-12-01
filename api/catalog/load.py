@@ -8,8 +8,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-import psycopg
-
 from api.catalog.config import (
     CatalogError,
     database_name,
@@ -24,9 +22,18 @@ _OWNED = (
     "Load targets an empty shared catalog (no learner decks)."
 )
 
+# Lock categories, recheck ownership, then truncate + COPY in one transaction.
 HEADER = (
     "BEGIN;\n"
     "SET LOCAL client_min_messages TO warning;\n"
+    "LOCK TABLE api_category IN ACCESS EXCLUSIVE MODE;\n"
+    "LOCK TABLE api_word IN ACCESS EXCLUSIVE MODE;\n"
+    "DO $$\n"
+    "BEGIN\n"
+    "  IF EXISTS (SELECT 1 FROM api_category WHERE owner_id IS NOT NULL) THEN\n"
+    f"    RAISE EXCEPTION '%', '{_OWNED}';\n"
+    "  END IF;\n"
+    "END $$;\n"
     "TRUNCATE TABLE api_word CASCADE;\n"
     "TRUNCATE TABLE api_category CASCADE;\n"
 )
@@ -48,16 +55,6 @@ def _announce(url: str, *, assume_yes: bool) -> None:
         if answer.rstrip("\n") != "yes":
             raise CatalogError(_STOPPED)
     require_local_database_url(url)
-
-
-def _refuse_owned_categories(url: str) -> None:
-    with psycopg.connect(url) as conn:
-        with conn.cursor() as cursor:
-            cursor.execute(
-                "SELECT EXISTS (SELECT 1 FROM api_category WHERE owner_id IS NOT NULL)",
-            )
-            if cursor.fetchone()[0]:
-                raise CatalogError(_OWNED)
 
 
 def _script_from_gzip(path: Path) -> bytes:
@@ -103,6 +100,6 @@ def load_catalog(
 
     url = database_url or require_database_url()
     _announce(url, assume_yes=assume_yes)
-    _refuse_owned_categories(url)
     # Truncate shared tables, then apply the dump COPY + setval as-is.
+    # Ownership is rechecked inside the restore transaction under table locks.
     _apply_sql(url, _script_from_gzip(catalog_path))

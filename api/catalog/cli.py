@@ -29,11 +29,8 @@ _OUTPUT_LONG = "--output"
 def _load_env_file(path: Path) -> None:
     if not path.is_file():
         raise CatalogError(f"{path} not found.")
-    # Keep a non-empty ambient catalog URL if .env only has an empty placeholder.
-    prior_catalog = os.environ.get(CATALOG_URL_ENV, "").strip()
-    load_dotenv(path, override=True)
-    if prior_catalog and not os.environ.get(CATALOG_URL_ENV, "").strip():
-        os.environ[CATALOG_URL_ENV] = prior_catalog
+    # Match Django settings: ambient env wins over .env (override=False).
+    load_dotenv(path, override=False)
 
 
 def _build_parser() -> argparse.ArgumentParser:

@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import shutil
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 
 class CatalogError(Exception):
@@ -42,6 +42,11 @@ def require_command(name: str) -> str:
 
 
 def database_name(url: str) -> str:
+    """Effective libpq database name (``dbname`` query overrides the URI path)."""
     parsed = urlparse(url)
+    query = parse_qs(parsed.query, keep_blank_values=True)
+    entries = query.get("dbname")
+    if entries:
+        return unquote(entries[-1])
     path = parsed.path.lstrip("/")
     return unquote(path) if path else ""
