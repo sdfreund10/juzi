@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from api.catalog.errors import CatalogError
+from api.catalog.config import CatalogError
 from api.catalog.locality import (
     database_host,
     effective_connection_targets,

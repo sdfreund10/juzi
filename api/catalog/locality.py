@@ -4,18 +4,55 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
-from api.catalog.errors import CatalogError
-from api.catalog.locality_env import choose_targets, pghost_list, pghostaddr_list
-from api.catalog.locality_parse import (
-    hostaddrs_from_url,
-    hosts_from_url,
-    query_last,
-    url_names_endpoint,
-)
+from api.catalog.config import CatalogError
 
 _LOCAL_HOSTS = frozenset(("", "localhost", "127.0.0.1", "::1"))
+
+
+def _query_last(query: dict[str, list[str]], key: str) -> str | None:
+    entries = query.get(key)
+    if not entries:
+        return None
+    return entries[-1]
+
+
+def _split_csv(raw: str) -> list[str]:
+    return [part.strip() for part in raw.split(",")]
+
+
+def _hosts_and_addrs(
+    parsed,
+    query: dict[str, list[str]],
+    environ: Mapping[str, str],
+) -> tuple[list[str], list[str]]:
+    """Return (hosts, hostaddrs) from the URL when named, else from PG* env."""
+    if (
+        _query_last(query, "host") is not None
+        or _query_last(query, "hostaddr") is not None
+        or parsed.hostname is not None
+    ):
+        query_host = _query_last(query, "host")
+        if query_host is not None:
+            hosts = _split_csv(query_host)
+        elif parsed.hostname is not None:
+            hosts = [unquote(parsed.hostname)]
+        else:
+            hosts = []
+        query_hostaddr = _query_last(query, "hostaddr")
+        if query_hostaddr is not None:
+            return hosts, _split_csv(query_hostaddr)
+        return hosts, []
+
+    pghost = environ.get("PGHOST")
+    hosts = []
+    if pghost is not None:
+        hosts = _split_csv(pghost)
+    pghostaddr = environ.get("PGHOSTADDR")
+    if pghostaddr is not None:
+        return hosts, _split_csv(pghostaddr)
+    return hosts, []
 
 
 def effective_connection_targets(
@@ -29,35 +66,23 @@ def effective_connection_targets(
     """
     parsed = urlparse(url)
     query = parse_qs(parsed.query, keep_blank_values=True)
-    if query_last(query, "service") is not None:
+    if _query_last(query, "service") is not None:
         raise CatalogError(
             "refusing to load; DATABASE_URL uses a service name whose host cannot be checked.",
         )
-
-    if environ is None:
-        env: Mapping[str, str] = os.environ
-    else:
-        env = environ
-    if url_names_endpoint(parsed, query):
-        hosts = hosts_from_url(parsed, query)
-        hostaddrs = hostaddrs_from_url(query)
-    else:
-        hosts = pghost_list(env)
-        hostaddrs = pghostaddr_list(env)
-    return choose_targets(hosts, hostaddrs)
+    env: Mapping[str, str] = os.environ if environ is None else environ
+    hosts, hostaddrs = _hosts_and_addrs(parsed, query, env)
+    # hostaddr is the TCP target when present; otherwise host (empty = socket).
+    if hostaddrs:
+        return hostaddrs
+    if hosts:
+        return hosts
+    return [""]
 
 
 def database_host(url: str, environ: Mapping[str, str] | None = None) -> str:
     """Best single label for messages: first effective connection target."""
     return effective_connection_targets(url, environ=environ)[0]
-
-
-def host_is_local(host: str) -> bool:
-    normalized = host.lower().strip()
-    if normalized in _LOCAL_HOSTS:
-        return True
-    # Unix-domain socket directory.
-    return normalized.startswith("/")
 
 
 def require_local_database_url(
@@ -67,7 +92,8 @@ def require_local_database_url(
     """Refuse non-local or undecidable libpq targets. Returns targets checked."""
     targets = effective_connection_targets(url, environ=environ)
     for target in targets:
-        if host_is_local(target):
+        normalized = target.lower().strip()
+        if normalized in _LOCAL_HOSTS or normalized.startswith("/"):
             continue
         label = target if target else "a local socket"
         raise CatalogError(

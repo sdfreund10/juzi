@@ -1,13 +1,22 @@
-"""Require catalog-related environment values and tools."""
+"""Shared catalog error type, path defaults, and required env/tools."""
 
 from __future__ import annotations
 
 import os
 import shutil
+from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from api.catalog.errors import CatalogError
-from api.catalog.paths import CATALOG_URL_ENV
+
+class CatalogError(Exception):
+    """User-facing failure for a catalog step."""
+
+
+ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_LOCAL_ENV = ROOT / ".env"
+DEFAULT_DROPLET_ENV = Path("/etc/juzi.env")
+DEFAULT_CATALOG_FILE = Path("catalog.sql.gz")
+CATALOG_URL_ENV = "JUZI_CATALOG_URL"
 
 
 def require_database_url() -> str:
