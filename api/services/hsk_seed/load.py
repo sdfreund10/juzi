@@ -9,8 +9,7 @@ from typing import Any
 import requests
 from django.core.management.base import CommandError
 
-from api.services.hsk_seed_parse import parse_cards
-from api.services.hsk_seed_types import CardList
+from api.services.hsk_seed.parse import CardList, parse_cards
 
 DOWNLOAD_TIMEOUT = (10, 60)
 

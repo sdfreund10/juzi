@@ -7,10 +7,14 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from api.models import Category
-from api.services.hsk_seed_load import load_cards
-from api.services.hsk_seed_types import CardList
-from api.services.hsk_seed_util import batches, category_name_for_level
-from api.services.hsk_seed_words import BATCH_SIZE, seed_word_batch
+from api.services.hsk_seed.load import load_cards
+from api.services.hsk_seed.parse import CardList
+from api.services.hsk_seed.words import (
+    BATCH_SIZE,
+    batches,
+    category_name_for_level,
+    seed_word_batch,
+)
 
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_CARDS = ROOT / "data" / "hsk" / "prepped_cards.json"
