@@ -25,9 +25,8 @@ from api.models import (
     WordEmbedding,
 )
 from api.services.accounts import apply_login_email
-from api.services.deck_exceptions import DeckUnavailable
-from api.services.deck_pick import DECK_PICK_MODEL, SELECTION_TIMEOUT, select_ids
-from api.services.decks import PROMPT_EMBED_TIMEOUT
+from api.services.deck.pick import DECK_PICK_MODEL, SELECTION_TIMEOUT, DeckUnavailable, select_ids
+from api.services.deck.service import PROMPT_EMBED_TIMEOUT
 from api.services.embeddings import EMBEDDING_MODEL, EMBEDDINGS_URL, embedding_source_text
 from api.services.openrouter import OPENROUTER_URL, OpenRouterTimeout
 
@@ -238,7 +237,7 @@ def test_deck_pick_logs_latency_and_openrouter_cost(
     _, http = _patch_provider(_vector_at(0, 1.0), chat)
     with (
         override_settings(OPENROUTER_API_KEY="test-openrouter-key", DECK_PICK_MODEL=""),
-        caplog.at_level(logging.INFO, logger="api.services.decks"),
+        caplog.at_level(logging.INFO, logger="api.services.deck"),
         http,
     ):
         ids, _name, seconds, returned_cost = select_ids(
@@ -261,7 +260,7 @@ def test_a_bad_pick_response_raises_without_latency_or_cost(
     _provider, http = _patch_provider(_vector_at(0, 1.0), chat)
     with (
         override_settings(OPENROUTER_API_KEY="test-openrouter-key", DECK_PICK_MODEL=""),
-        caplog.at_level(logging.INFO, logger="api.services.decks"),
+        caplog.at_level(logging.INFO, logger="api.services.deck"),
         http,
         pytest.raises(DeckUnavailable),
     ):
@@ -283,8 +282,8 @@ def test_a_failed_deck_pick_logs_latency_without_a_cost(
 ) -> None:
     with (
         override_settings(OPENROUTER_API_KEY="test-openrouter-key"),
-        caplog.at_level(logging.INFO, logger="api.services.decks"),
-        patch("api.services.deck_pick.post_json", side_effect=OpenRouterTimeout("timed out")),
+        caplog.at_level(logging.INFO, logger="api.services.deck"),
+        patch("api.services.deck.pick.post_json", side_effect=OpenRouterTimeout("timed out")),
         pytest.raises(DeckUnavailable),
     ):
         select_ids("tea", 20, [Word(id=7, chinese="茶", english_basic="tea")])
@@ -792,7 +791,7 @@ _STEP_LINE = re.compile(
 
 
 def _deck_log_lines(caplog: pytest.LogCaptureFixture) -> list[str]:
-    return [record.getMessage() for record in caplog.records if record.name == "api.services.decks"]
+    return [record.getMessage() for record in caplog.records if record.name == "api.services.deck"]
 
 
 @pytest.mark.django_db
@@ -806,7 +805,7 @@ def test_deck_build_logs_each_step_duration(
     _store(word, _vector_at(0, 1.0))
     _, http = _patch_provider(_vector_at(0, 1.0), _chat_response([word.id]))
     headers = _login(client, alice, "s3cret-alice")
-    with caplog.at_level(logging.INFO, logger="api.services.decks"), http:
+    with caplog.at_level(logging.INFO, logger="api.services.deck"), http:
         response = _post(client, headers, {"prompt": "tea", "size": 20})
 
     assert response.status_code == status.HTTP_201_CREATED
@@ -841,7 +840,7 @@ def test_a_failed_step_logs_its_duration_and_later_steps_do_not_run(
         raise requests.Timeout("slow")
 
     with (
-        caplog.at_level(logging.INFO, logger="api.services.decks"),
+        caplog.at_level(logging.INFO, logger="api.services.deck"),
         patch("api.services.openrouter.requests.post", side_effect=time_out_selection),
     ):
         response = _post(client, headers, {"prompt": "tea", "size": 20})

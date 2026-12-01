@@ -17,7 +17,7 @@ from api.serializers import (
     UndoRatingSerializer,
 )
 from api.services.categories import list_topic_categories
-from api.services.decks import DeckUnavailable, NoMatchingWords, create_deck
+from api.services.deck.service import DeckUnavailable, NoMatchingWords, create_deck
 from api.services.learner_score import (
     DEFAULT_SERIES_DAYS,
     LearnerScoreSnapshot,

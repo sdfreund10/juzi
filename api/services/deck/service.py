@@ -1,8 +1,4 @@
-"""Build a private deck from a prompt and stored word embeddings.
-
-The embedding pipeline fills ``WordEmbedding.vector``. This module reads those
-rows, embeds the prompt, and asks Postgres for the nearest words.
-"""
+"""Orchestrate a private deck build and persist the category."""
 
 from __future__ import annotations
 
@@ -12,17 +8,20 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 
 from django.contrib.auth.models import AbstractBaseUser
+from django.db import transaction
 
-from api.models import Category, WordEmbedding
-from api.services.deck_exceptions import DeckUnavailable, NoMatchingWords
-from api.services.deck_pick import choose_ids
-from api.services.deck_rank import is_finite_vector, rank_words
-from api.services.deck_save import save_deck
+from api.models import Category, WordCategory, WordEmbedding
+from api.services.deck.pick import NAME_MAX_LENGTH, DeckUnavailable, choose_ids
+from api.services.deck.rank import is_finite_vector, rank_words
 from api.services.embeddings import EMBEDDING_MODEL, EmbeddingFailed, embed_texts
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("api.services.deck")
 
 PROMPT_EMBED_TIMEOUT = (2, 5)
+
+
+class NoMatchingWords(Exception):
+    """No retrieved id survived. Nothing was saved."""
 
 
 def create_deck(*, user: AbstractBaseUser, prompt: str, size: int) -> Category:
@@ -49,7 +48,7 @@ def create_deck(*, user: AbstractBaseUser, prompt: str, size: int) -> Category:
         raise NoMatchingWords
 
     with _step("save"):
-        return save_deck(user, name, chosen)
+        return _save_deck(user, name, chosen)
 
 
 def _embed_prompt(prompt: str) -> list[float]:
@@ -60,6 +59,32 @@ def _embed_prompt(prompt: str) -> list[float]:
     if not is_finite_vector(query):
         raise DeckUnavailable
     return query
+
+
+def _save_deck(user: AbstractBaseUser, name: str, word_ids: list[int]) -> Category:
+    with transaction.atomic():
+        category = Category.objects.create(
+            name=_available_name(user, name),
+            owner=user,
+        )
+        WordCategory.objects.bulk_create(
+            [WordCategory(word_id=word_id, category=category) for word_id in word_ids]
+        )
+    return category
+
+
+def _available_name(user: AbstractBaseUser, base: str) -> str:
+    owned = Category.objects.filter(owner=user)
+    if not owned.filter(name__iexact=base).exists():
+        return base
+    number = 2
+    while True:
+        suffix = f" {number}"
+        trimmed = base[: NAME_MAX_LENGTH - len(suffix)]
+        candidate = f"{trimmed}{suffix}"
+        if not owned.filter(name__iexact=candidate).exists():
+            return candidate
+        number += 1
 
 
 @contextmanager

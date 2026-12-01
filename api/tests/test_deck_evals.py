@@ -26,8 +26,7 @@ import pytest
 from django.conf import settings
 
 from api.models import Word
-from api.services.deck_exceptions import DeckUnavailable
-from api.services.deck_pick import deck_chat_model, saved_ids, select_ids
+from api.services.deck.pick import DeckUnavailable, deck_chat_model, saved_ids, select_ids
 
 if model := os.environ.get("DECK_EVAL_MODEL", "").strip():
     settings.DECK_PICK_MODEL = model
