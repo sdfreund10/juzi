@@ -1,4 +1,4 @@
-"""CLI for catalog dump, download, load, and pull."""
+"""CLI for catalog dump, download, load, pull, and ensure."""
 
 from __future__ import annotations
 
@@ -18,9 +18,12 @@ from api.catalog.config import (
 )
 from api.catalog.download import download_catalog
 from api.catalog.dump import dump_catalog_sql
+from api.catalog.ensure import ensure_catalog
 from api.catalog.load import load_catalog
 
 _ENV_FILE = "ENV_FILE"
+_OUTPUT_SHORT = "-o"
+_OUTPUT_LONG = "--output"
 
 
 def _load_env_file(path: Path) -> None:
@@ -44,8 +47,8 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Write shared words, embeddings, and unowned decks to a local gzip.",
     )
     command.add_argument(
-        "-o",
-        "--output",
+        _OUTPUT_SHORT,
+        _OUTPUT_LONG,
         type=Path,
         default=DEFAULT_CATALOG_FILE,
         help=f"Output path (default: {DEFAULT_CATALOG_FILE})",
@@ -55,8 +58,8 @@ def _build_parser() -> argparse.ArgumentParser:
         help=f"Download the public catalog gzip from {CATALOG_URL_ENV}.",
     )
     command.add_argument(
-        "-o",
-        "--output",
+        _OUTPUT_SHORT,
+        _OUTPUT_LONG,
         type=Path,
         default=DEFAULT_CATALOG_FILE,
         help=f"Output path (default: {DEFAULT_CATALOG_FILE})",
@@ -87,11 +90,22 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Skip the confirmation prompt (or set JUZI_LOAD_CATALOG_YES=1).",
     )
     command.add_argument(
-        "-o",
-        "--output",
+        _OUTPUT_SHORT,
+        _OUTPUT_LONG,
         type=Path,
         default=DEFAULT_CATALOG_FILE,
         help=f"Output path (default: {DEFAULT_CATALOG_FILE})",
+    )
+    command = commands.add_parser(
+        "ensure",
+        help="Cloud/boot: download+load when embeddings are missing and the URL is set.",
+    )
+    command.add_argument(
+        _OUTPUT_SHORT,
+        _OUTPUT_LONG,
+        type=Path,
+        default=DEFAULT_CATALOG_FILE,
+        help=f"Local catalog gzip (default: {DEFAULT_CATALOG_FILE})",
     )
     return parser
 
@@ -108,44 +122,36 @@ def _run_dump_sql(args: argparse.Namespace) -> None:
     sys.stdout.write(f"Wrote {dump_catalog_sql(output=args.output)}\n")
 
 
-def _run_download(args: argparse.Namespace) -> None:
+def _run_local_commands(args: argparse.Namespace) -> None:
     override = os.environ.get(_ENV_FILE)
     env_path = Path(override) if override else DEFAULT_LOCAL_ENV
     _load_env_file(env_path)
-    sys.stdout.write(f"Downloaded {download_catalog(args.output)}\n")
-
-
-def _run_load(args: argparse.Namespace) -> None:
-    override = os.environ.get(_ENV_FILE)
-    env_path = Path(override) if override else DEFAULT_LOCAL_ENV
-    _load_env_file(env_path)
-    load_catalog(args.file, assume_yes=args.yes)
-    sys.stdout.write("Catalog loaded.\n")
-
-
-def _run_pull(args: argparse.Namespace) -> None:
-    override = os.environ.get(_ENV_FILE)
-    env_path = Path(override) if override else DEFAULT_LOCAL_ENV
-    _load_env_file(env_path)
-    path = download_catalog(args.output)
-    load_catalog(path, assume_yes=args.yes)
-    sys.stdout.write("Catalog loaded.\n")
+    if args.command == "download":
+        sys.stdout.write(f"Downloaded {download_catalog(args.output)}\n")
+        return
+    if args.command == "load":
+        load_catalog(args.file, assume_yes=args.yes)
+        sys.stdout.write("Catalog loaded.\n")
+        return
+    if args.command == "pull":
+        path = download_catalog(args.output)
+        load_catalog(path, assume_yes=args.yes)
+        sys.stdout.write("Catalog loaded.\n")
+        return
+    if args.command == "ensure":
+        sys.stdout.write(f"{ensure_catalog(output=args.output)}\n")
+        return
+    raise CatalogError(f"unknown command: {args.command}")
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
-    commands = {
-        "dump-sql": _run_dump_sql,
-        "download": _run_download,
-        "load": _run_load,
-        "pull": _run_pull,
-    }
-    command = commands.get(args.command)
-    if command is None:
-        parser.error(f"unknown command: {args.command}")
     try:
-        command(args)
+        if args.command == "dump-sql":
+            _run_dump_sql(args)
+        else:
+            _run_local_commands(args)
     except CatalogError as exc:
         sys.stderr.write(f"error: {exc}\n")
         return 1

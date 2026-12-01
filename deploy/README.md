@@ -193,6 +193,7 @@ Modular steps (also Makefile targets):
 | Download | `uv run python -m api.catalog download` (needs `JUZI_CATALOG_URL`) |
 | Load | `uv run python -m api.catalog load` (asks `yes`; `--yes` or `JUZI_LOAD_CATALOG_YES=1` for non-interactive) |
 | Pull | `uv run python -m api.catalog pull` (download + load) |
+| Ensure | `uv run python -m api.catalog ensure` (cloud/boot: skip if embeddings exist or URL unset; else download + `load --yes`) |
 
 After embeddings change, on the droplet:
 

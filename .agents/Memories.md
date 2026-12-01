@@ -12,6 +12,8 @@ temporary decisions.
 
 ## Code
 
+- Cloud install should not cache `seed_hsk` / `prepped_cards.json`; catalog `ensure` restores words+embeddings. Keep cloud-start restore logic in Python (`api.catalog ensure`), not a long shell block. (2026-12-01)
+
 ## Tests
 
 ## Product
