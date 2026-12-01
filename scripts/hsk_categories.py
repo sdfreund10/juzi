@@ -1,6 +1,6 @@
 """Shared cross-level study categories for HSK vocabulary cards."""
 
-STUDY_CATEGORIES: list[str] = [
+STUDY_CATEGORIES: tuple[str, ...] = (
     "Greetings & Social Expressions",
     "People, Family & Relationships",
     "Home & Household",
@@ -36,4 +36,4 @@ STUDY_CATEGORIES: list[str] = [
     "Idioms & Fixed Expressions",
     "Grammar & Function Words",
     "Materials, Construction & Industry",
-]
+)

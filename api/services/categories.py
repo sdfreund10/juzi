@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from django.contrib.auth.models import AbstractBaseUser
-from django.db.models import Count, FilteredRelation, Max, Q, QuerySet
+from django.db.models import Count, FilteredRelation, Max, QuerySet
+from django.db.models import Q as models_q
 
 from api.models import Category, Learner
 from api.services.difficulty import DIFFICULTY_HSK_LEVEL_MAP
@@ -15,22 +16,24 @@ def topic_categories_queryset(*, user: AbstractBaseUser) -> QuerySet[Category]:
     Owner-null names that start with ``HSK `` stay hidden. A learner deck
     keeps that prefix and still shows for its owner.
     """
-    visible = Q(owner=user) | Q(owner__isnull=True)
-    hidden_hsk = Q(owner__isnull=True) & Q(name__startswith=HSK_CATEGORY_PREFIX)
+    visible = models_q(owner=user) | models_q(owner__isnull=True)
+    hidden_hsk = models_q(owner__isnull=True) & models_q(name__startswith=HSK_CATEGORY_PREFIX)
     return (
         Category.objects.filter(visible)
         .exclude(hidden_hsk)
         .annotate(
-            active_words=FilteredRelation("words", condition=Q(words__archived_at__isnull=True)),
+            active_words=FilteredRelation(
+                "words", condition=models_q(words__archived_at__isnull=True)
+            ),
             user_progress=FilteredRelation(
                 "active_words__user_words",
-                condition=Q(active_words__user_words__user=user),
+                condition=models_q(active_words__user_words__user=user),
             ),
         )
         .annotate(
             novice_count=Count(
                 "active_words",
-                filter=Q(
+                filter=models_q(
                     active_words__hsk_level__in=DIFFICULTY_HSK_LEVEL_MAP[
                         Learner.ProficiencyLevel.NOVICE
                     ]
@@ -38,7 +41,7 @@ def topic_categories_queryset(*, user: AbstractBaseUser) -> QuerySet[Category]:
             ),
             intermediate_count=Count(
                 "active_words",
-                filter=Q(
+                filter=models_q(
                     active_words__hsk_level__in=DIFFICULTY_HSK_LEVEL_MAP[
                         Learner.ProficiencyLevel.INTERMEDIATE
                     ]
@@ -46,7 +49,7 @@ def topic_categories_queryset(*, user: AbstractBaseUser) -> QuerySet[Category]:
             ),
             advanced_count=Count(
                 "active_words",
-                filter=Q(
+                filter=models_q(
                     active_words__hsk_level__in=DIFFICULTY_HSK_LEVEL_MAP[
                         Learner.ProficiencyLevel.ADVANCED
                     ]
@@ -54,7 +57,7 @@ def topic_categories_queryset(*, user: AbstractBaseUser) -> QuerySet[Category]:
             ),
             expert_count=Count(
                 "active_words",
-                filter=Q(
+                filter=models_q(
                     active_words__hsk_level__in=DIFFICULTY_HSK_LEVEL_MAP[
                         Learner.ProficiencyLevel.EXPERT
                     ]

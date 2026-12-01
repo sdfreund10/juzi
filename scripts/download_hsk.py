@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import argparse
 import sys
-import urllib.error
-import urllib.request
 from pathlib import Path
+from urllib.error import URLError
+from urllib.request import urlopen
 
 LEVELS = (1, 2, 3, 4, 5, 6, 7)
 BASE_URL = (
@@ -29,14 +29,14 @@ def download_level(level: int, out_dir: Path, *, force: bool) -> Path:
 
     url = f"{BASE_URL}/{level}.json"
     try:
-        with urllib.request.urlopen(url, timeout=60) as response:  # noqa: S310
-            data = response.read()
-    except urllib.error.URLError as exc:
+        with urlopen(url, timeout=60) as response:  # noqa: S310
+            payload = response.read()
+    except URLError as exc:
         sys.exit(f"Failed to download {url}: {exc}")
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    dest.write_bytes(data)
-    print(f"wrote {dest} ({len(data)} bytes)")  # noqa: WPS421
+    dest.write_bytes(payload)
+    print(f"wrote {dest} ({len(payload)} bytes)")  # noqa: WPS421
     return dest
 
 

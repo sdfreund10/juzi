@@ -11,7 +11,7 @@ from api.models import UserWord
 
 GRADE_HARD = "hard"
 GRADE_EASY = "easy"
-KNOWN_GRADES = frozenset({GRADE_HARD, GRADE_EASY})
+KNOWN_GRADES = frozenset((GRADE_HARD, GRADE_EASY))
 
 
 class UserWordNotFoundError(Exception):

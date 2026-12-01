@@ -33,10 +33,11 @@ def ensure_dev_user(
     """Create or update a development user. Returns (user, created)."""
     try:
         user = User.objects.get(username=email)
-        created = False
     except User.DoesNotExist:
         user = User()
         created = True
+    else:
+        created = False
 
     apply_login_email(user, email)
     user.set_password(password)
