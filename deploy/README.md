@@ -179,6 +179,32 @@ Manual release (SPA already synced):
 sudo -u juzi -H bash /var/www/juzi/deploy/deploy.sh
 ```
 
+## Catalog dump
+
+The catalog dump copies shared words, their embeddings, and unowned categories (operator topics and hidden HSK decks) to a public DigitalOcean Spaces object fetched over HTTPS. Learner accounts are not in the file. It is not a production backup, and deploy does not run it.
+
+Logic lives in Python (`python -m api.catalog`). Download uses plain HTTPS (`requests`) against `JUZI_CATALOG_URL`. `psql` applies the load script.
+
+Modular steps (also Makefile targets):
+
+| Step | Command |
+| --- | --- |
+| Dump SQL | `uv run python -m api.catalog dump-sql` → local `catalog.sql.gz` |
+| Download | `uv run python -m api.catalog download` (needs `JUZI_CATALOG_URL`) |
+| Load | `uv run python -m api.catalog load` (asks `yes`; `--yes` or `JUZI_LOAD_CATALOG_YES=1` for non-interactive) |
+| Pull | `uv run python -m api.catalog pull` (download + load) |
+
+After embeddings change, on the droplet:
+
+```bash
+sudo -u juzi -H bash /var/www/juzi/deploy/dump_catalog.sh
+# same as: make dump-catalog-sql  (with ENV_FILE=/etc/juzi.env)
+```
+
+That writes the gzip. Upload `catalog.sql.gz` to the `juzi-data` Space as a **public** object via the DigitalOcean control panel (same pattern as `prepped_cards.json`). Example URL for `JUZI_CATALOG_URL`: `https://juzi-data.sfo3.digitaloceanspaces.com/catalog.sql.gz`.
+
+On a dev machine, migrate first so the tables exist, set `JUZI_CATALOG_URL` in `.env`, then run `make pull-catalog` (or `bash deploy/load_catalog.sh`). That downloads the object and loads it into `DATABASE_URL`. It prints the target database and asks before writing. It continues only after an explicit `yes`. Pass `--yes` only for automated local/cloud boots. The load replaces the catalog and deletes local practice rows. Truncating words also clears embeddings and category links. It does not load or delete users. Owned category rows stay, without their word links. It refuses when `DATABASE_URL` is a non-local host. `make embed-words` stays the way to rebuild vectors instead.
+
 ## GitHub Actions secrets
 
 Create a GitHub Environment named **`production`** (referenced by the deploy job), then add these secrets:
@@ -212,6 +238,8 @@ sudo usermod -s /bin/bash juzi
 | `juzi.service` | systemd unit for gunicorn |
 | `nginx-juzi.conf` | Reverse proxy; unknown hosts are dropped, certbot adds SSL for the domain |
 | `deploy.sh` | pull → sync → migrate → collectstatic → restart (expects `frontend/dist` already present) |
+| `dump_catalog.sh` | Thin wrapper: `python -m api.catalog dump-sql` (droplet) |
+| `load_catalog.sh` | Thin wrapper: `python -m api.catalog pull` (`make pull-catalog`) |
 
 ## Error and performance monitoring
 

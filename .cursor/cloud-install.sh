@@ -43,6 +43,8 @@ uv sync --locked --group dev
 npm --prefix frontend ci
 npm --prefix frontend run build
 
+# Optional local seed_hsk cache (practice-only smoke). Cloud boot restores the
+# catalog dump instead; keep this for agents that run seed_hsk by hand.
 cards="data/hsk/prepped_cards.json"
 if [[ ! -s "${cards}" ]]; then
   url="$(sed -n 's/^REMOTE_CARDS_URL = "\(.*\)"$/\1/p' api/management/commands/seed_hsk.py)"

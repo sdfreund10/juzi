@@ -18,7 +18,7 @@ Same-origin by default: Django + WhiteNoise serve the built SPA and `/api` toget
 juzi/
 ├── api/              # Django app
 ├── config/           # Django project settings
-├── deploy/           # systemd, nginx, release script, runbook
+├── deploy/           # systemd, nginx, release and catalog scripts, runbook
 ├── manage.py
 ├── frontend/         # Preact + Vite
 ├── .env.example
@@ -53,6 +53,8 @@ psql -d postgres -c "ALTER USER juzi WITH PASSWORD 'juzi' CREATEDB;"
 ```
 
 Pytest uses `juzi_test` (`POSTGRES_TEST_DB`) and reuses it across runs (`--reuse-db`). Recreate the schema with `uv run pytest --create-db` when migrations change.
+
+After `make migrate`, set `JUZI_CATALOG_URL` to the public DigitalOcean Spaces HTTPS URL for the catalog gzip (example: `https://juzi-data.sfo3.digitaloceanspaces.com/catalog.sql.gz`), then `make pull-catalog` downloads it and loads it into `DATABASE_URL` so a dev database can skip re-embedding. The command asks before writing. It replaces the catalog and deletes local practice rows, and it refuses a non-local host. On the droplet, `make dump-catalog-sql` (or `bash deploy/dump_catalog.sh`) writes the gzip; upload that file to Spaces as a public object via the control panel. Steps are also available separately (`download-catalog`, `load-catalog`). Cloud boot downloads when `JUZI_CATALOG_URL` is set, then `load --yes`. See [deploy/README.md](deploy/README.md). `make embed-words` stays the way to rebuild vectors instead.
 
 ### 3. Build frontend + run Django (same origin)
 
@@ -115,8 +117,14 @@ uv run scripts/prep_cards.py
 make seed-hsk
 # If the local file is unavailable, set HSK_PREPPED_CARDS_URL in .env
 
+# Shared catalog from the public Spaces HTTPS dump. Migrate first.
+# Asks for an explicit yes. Refuses a non-local DATABASE_URL.
+make pull-catalog
+# Or: make download-catalog && make load-catalog
+
 # Store one embedding per active word. Manual; needs OPENROUTER_API_KEY.
 # Unchanged words are skipped. This does not run as part of seed.
+# Use this to rebuild vectors instead of loading the catalog dump.
 make embed-words
 
 # Seed local login accounts (DEBUG only; refuses when DJANGO_DEBUG is false)
@@ -130,7 +138,7 @@ cd frontend && npm run build
 
 [Cursor Cloud Agents](https://cursor.com/docs/cloud-agent/setup) use `.cursor/environment.json`.
 
-- **Build:** `.cursor/cloud-install.sh` installs uv, Node (current LTS matching `frontend` engines), apt Postgres with pgvector on the VM (not Docker), Python and npm dependencies, and builds `frontend/dist`. It also caches the vocabulary file `seed_hsk` reads.
-- **Each boot:** `.cursor/cloud-start.sh` starts Postgres, migrates, and seeds words plus the DEBUG login accounts. Django same-origin only on port 8000 (no Vite terminal). Catalog restore lands later; do not re-embed words on every boot.
+- **Build:** `.cursor/cloud-install.sh` installs uv, Node (current LTS matching `frontend` engines), apt Postgres with pgvector on the VM (not Docker), Python and npm dependencies, and builds `frontend/dist`. It may also cache the vocabulary file for optional hand-run `seed_hsk`.
+- **Each boot:** `.cursor/cloud-start.sh` starts Postgres, migrates, and when `JUZI_CATALOG_URL` is set and embeddings are missing, downloads the public catalog gzip over HTTPS then runs non-interactive `load --yes` (skips re-download when `catalog.sql.gz` is already on disk), then `seed_users`. Django same-origin only on port 8000 (no Vite terminal). Do not re-embed on boot.
 
-Add `OPENROUTER_API_KEY` in the Cloud Agents Secrets tab as a Runtime Secret if agents should run card analysis, embeddings, or live deck evals. The app and tests run without it. Leave production droplet secrets out of this environment.
+Set `JUZI_CATALOG_URL` to the public Spaces HTTPS URL for `catalog.sql.gz` (example: `https://juzi-data.sfo3.digitaloceanspaces.com/catalog.sql.gz`). Add `OPENROUTER_API_KEY` as a Runtime Secret only if agents should run card analysis, live embed, or live deck evals. The app and tests run without OpenRouter. Leave production droplet secrets out of this environment.

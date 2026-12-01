@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cloud Agent boot: Postgres, schema, vocabulary, and DEBUG login accounts.
+# Cloud Agent boot: Postgres, schema, catalog restore, and DEBUG login accounts.
 # Processes started here do not survive into the next Build.
 set -euo pipefail
 
@@ -31,7 +31,8 @@ for db in juzi_development juzi_test; do
   sudo -u postgres psql -d "${db}" -c "CREATE EXTENSION IF NOT EXISTS vector;"
 done
 
-# Dashboard secrets are already in the environment. load_dotenv does not override them.
+# Dashboard env (including JUZI_CATALOG_URL) is already in the process environment.
+# Catalog CLI load_dotenv does not override ambient values.
 if [[ ! -f .env ]]; then
   cat > .env <<'EOF'
 DJANGO_SECRET_KEY=django-insecure-cloud-agent-dev-only
@@ -44,5 +45,24 @@ EOF
 fi
 
 uv run python manage.py migrate
-uv run python manage.py seed_hsk
+
+# Restore shared words + embeddings from the public Spaces HTTPS URL when set.
+# Do not re-embed. Skip when embeddings already exist so repeated boots stay cheap.
+catalog_file="${JUZI_CATALOG_FILE:-catalog.sql.gz}"
+embedding_count="$(
+  PGPASSWORD=juzi psql -h localhost -U juzi -d juzi_development -tAc \
+    "SELECT COUNT(*) FROM api_wordembedding" 2>/dev/null || echo 0
+)"
+embedding_count="$(echo "${embedding_count}" | tr -d '[:space:]')"
+if [[ -n "${embedding_count}" && "${embedding_count}" != "0" ]]; then
+  echo "Catalog embeddings already present (${embedding_count}); skipping restore."
+elif [[ -z "${JUZI_CATALOG_URL:-}" ]]; then
+  echo "JUZI_CATALOG_URL unset; skipping catalog restore."
+else
+  if [[ ! -s "${catalog_file}" ]]; then
+    uv run python -m api.catalog download -o "${catalog_file}"
+  fi
+  uv run python -m api.catalog load --yes "${catalog_file}"
+fi
+
 uv run python manage.py seed_users
