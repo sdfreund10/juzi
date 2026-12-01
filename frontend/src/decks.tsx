@@ -79,7 +79,7 @@ function CustomDecksSection ({
   availableIds: Set<number> | null
   onTogglePin: (id: number) => void
 }) {
-  if (categories.length === 0 && !showBuild) return null
+  if (!showBuild && categories.length === 0) return null
   return (
     <details class='list deck-section custom-decks' open>
       <summary class='list-heading'>
@@ -223,6 +223,112 @@ export function Decks () {
     />
   )
 
+  let deckBody = null
+  if (categories === null && !error) {
+    deckBody = <p class='subtitle'>Loading decks…</p>
+  } else if (categories !== null && categories.length === 0) {
+    deckBody = (
+      <>
+        <section class='panel'>
+          <p>No decks yet. Seed vocabulary to get started.</p>
+        </section>
+        {customSection}
+      </>
+    )
+  } else if (categories !== null) {
+    let listBody
+    if (isSearching) {
+      const hasNoMatches =
+        publicNamed !== null &&
+        publicNamed.length === 0 &&
+        customNamed.length === 0
+      listBody = (
+        <>
+          {hasNoMatches
+            ? <p class='subtitle'>No decks match.</p>
+            : (publicNamed !== null && publicNamed.length > 0
+                ? (
+                    <section class='list' aria-label='Decks'>
+                      {publicNamed.map((category) => (
+                        <DeckRow
+                          key={category.id}
+                          category={category}
+                          pinned={pinnedIds.includes(category.id)}
+                          available={
+                            availableIds === null ||
+                            availableIds.has(category.id)
+                          }
+                          onTogglePin={onTogglePin}
+                        />
+                      ))}
+                    </section>
+                  )
+                : null)}
+          {customSection}
+        </>
+      )
+    } else {
+      listBody = (
+        <>
+          <DeckSection
+            label='Pinned'
+            categories={pinned}
+            pinnedIds={pinnedIds}
+            availableIds={availableIds}
+            onTogglePin={onTogglePin}
+          />
+          <DeckSection
+            label='Recent'
+            categories={recent}
+            pinnedIds={pinnedIds}
+            availableIds={availableIds}
+            onTogglePin={onTogglePin}
+          />
+          {customSection}
+          <DeckSection
+            label={
+              pinned.length > 0 || recent.length > 0
+                ? 'All decks'
+                : 'Decks'
+            }
+            categories={publicNamed ?? []}
+            pinnedIds={pinnedIds}
+            availableIds={availableIds}
+            onTogglePin={onTogglePin}
+          />
+        </>
+      )
+    }
+    deckBody = (
+      <>
+        <label class='deck-search'>
+          <svg
+            class='deck-search-icon'
+            viewBox='0 0 24 24'
+            fill='none'
+            stroke='currentColor'
+            stroke-width='2'
+            stroke-linecap='round'
+            aria-hidden='true'
+          >
+            <circle cx='10.5' cy='10.5' r='6.5' />
+            <path d='m16 16 4 4' />
+          </svg>
+          <input
+            type='search'
+            name='deck-search'
+            aria-label='Search decks'
+            placeholder='Search decks'
+            value={query}
+            onInput={(event) =>
+              setQuery((event.target as HTMLInputElement).value)}
+          />
+        </label>
+        {listBody}
+      </>
+    )
+  }
+
   return (
     <>
       <Brand
@@ -252,107 +358,7 @@ export function Decks () {
         </p>
       )}
 
-      {categories === null && !error
-        ? (
-            <p class='subtitle'>Loading decks…</p>
-          )
-        : categories !== null && categories.length === 0
-          ? (
-              <>
-                <section class='panel'>
-                  <p>No decks yet. Seed vocabulary to get started.</p>
-                </section>
-                {customSection}
-              </>
-            )
-          : categories === null
-            ? null
-            : (
-                <>
-                  <label class='deck-search'>
-                    <svg
-                      class='deck-search-icon'
-                      viewBox='0 0 24 24'
-                      fill='none'
-                      stroke='currentColor'
-                      stroke-width='2'
-                      stroke-linecap='round'
-                      aria-hidden='true'
-                    >
-                      <circle cx='10.5' cy='10.5' r='6.5' />
-                      <path d='m16 16 4 4' />
-                    </svg>
-                    <input
-                      type='search'
-                      name='deck-search'
-                      aria-label='Search decks'
-                      placeholder='Search decks'
-                      value={query}
-                      onInput={(event) =>
-                        setQuery((event.target as HTMLInputElement).value)}
-                    />
-                  </label>
-
-                  {isSearching
-                    ? (
-                        <>
-                          {publicNamed !== null &&
-                      publicNamed.length === 0 &&
-                      customNamed.length === 0
-                            ? <p class='subtitle'>No decks match.</p>
-                            : (publicNamed !== null && publicNamed.length > 0
-                                ? (
-                                    <section class='list' aria-label='Decks'>
-                                      {publicNamed.map((category) => (
-                                        <DeckRow
-                                          key={category.id}
-                                          category={category}
-                                          pinned={pinnedIds.includes(category.id)}
-                                          available={
-                                            availableIds === null ||
-                                    availableIds.has(category.id)
-                                          }
-                                          onTogglePin={onTogglePin}
-                                        />
-                                      ))}
-                                    </section>
-                                  )
-                                : null)}
-                          {customSection}
-                        </>
-                      )
-                    : (
-                        <>
-                          <DeckSection
-                            label='Pinned'
-                            categories={pinned}
-                            pinnedIds={pinnedIds}
-                            availableIds={availableIds}
-                            onTogglePin={onTogglePin}
-                          />
-                          <DeckSection
-                            label='Recent'
-                            categories={recent}
-                            pinnedIds={pinnedIds}
-                            availableIds={availableIds}
-                            onTogglePin={onTogglePin}
-                          />
-                          {customSection}
-                          <DeckSection
-                            label={
-                              pinned.length > 0 || recent.length > 0
-                                ? 'All decks'
-                                : 'Decks'
-                            }
-                            categories={publicNamed ?? []}
-                            pinnedIds={pinnedIds}
-                            availableIds={availableIds}
-                            onTogglePin={onTogglePin}
-                          />
-                        </>
-                      )}
-                </>
-              )}
+      {deckBody}
     </>
   )
 }

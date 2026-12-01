@@ -28,8 +28,13 @@ function progressAfterHard (progress: CardProgress, lastPracticedAt: string): Ca
 
 export function useGrading (
   cards: StudyCard[],
-  persist = true,
-  deckMetadata: { difficulties: Difficulty[] }
+  {
+    shouldPersist = true,
+    difficulties
+  }: {
+    shouldPersist?: boolean
+    difficulties: Difficulty[]
+  }
 ) {
   type RatingCheckpoint = {
     queue: StudyCard[]
@@ -44,29 +49,29 @@ export function useGrading (
   const [checkpoint, setCheckpoint] = useState<RatingCheckpoint | null>(null)
   const [scoreIncrease, setScoreIncrease] = useState<number | null>(null)
   const [undoing, setUndoing] = useState(false)
-  const undoInFlight = useRef(false)
+  const undoInFlightRef = useRef(false)
   // Pending serves as a request queue. Append new requests by chaining via a then().
-  const pendingSave = useRef<Promise<void>>(Promise.resolve())
+  const pendingSaveRef = useRef<Promise<void>>(Promise.resolve())
   const completionClientId = useMemo(() => crypto.randomUUID(), [])
 
-  function grade (card: StudyCard, hard: boolean) {
-    if (undoInFlight.current) return
+  function grade (card: StudyCard, isHard: boolean) {
+    if (undoInFlightRef.current) return
 
     const lastPracticedAt = new Date().toISOString()
 
-    const savedRating = persist
-      ? pendingSave.current.then(() =>
-        rateCard(card.word_id, hard ? 'hard' : 'easy', lastPracticedAt)
+    const savedRating = shouldPersist
+      ? pendingSaveRef.current.then(() =>
+        rateCard(card.word_id, isHard ? 'hard' : 'easy', lastPracticedAt)
       )
       : Promise.resolve()
-    if (persist) {
+    if (shouldPersist) {
       // Keep saves ordered without making the learner wait before the next card.
-      pendingSave.current = savedRating.catch(() => {
+      pendingSaveRef.current = savedRating.catch(() => {
         setCheckpoint((current) => current?.savedRating === savedRating ? null : current)
       })
     }
 
-    const nextQueue = hard
+    const nextQueue = isHard
       ? gradeHard([
         {
           ...card,
@@ -78,15 +83,15 @@ export function useGrading (
 
     setCheckpoint({ queue, progress, card, lastPracticedAt, savedRating })
     setProgress((current) =>
-      hard ? recordHard(current, card.word_id) : recordEasy(current, card.word_id)
+      isHard ? recordHard(current, card.word_id) : recordEasy(current, card.word_id)
     )
     setQueue(nextQueue)
 
-    if (persist && nextQueue.length === 0) {
+    if (shouldPersist && nextQueue.length === 0) {
       savedRating
         .then(() =>
           recordDeckCompletion({
-            difficulties: deckMetadata.difficulties,
+            difficulties,
             clientId: completionClientId
           })
         )
@@ -99,18 +104,18 @@ export function useGrading (
     }
   }
 
-  async function undo (): Promise<boolean> {
-    if (!checkpoint || undoInFlight.current) return false
+  async function undo (): Promise<{ success: boolean }> {
+    if (!checkpoint || undoInFlightRef.current) return { success: false }
 
-    undoInFlight.current = true
+    undoInFlightRef.current = true
     setUndoing(true)
     try {
-      if (persist) {
+      if (shouldPersist) {
         try {
           // Wait for the rating to be saved before attempting to undo.
           await checkpoint.savedRating
         } catch {
-          return false
+          return { success: false }
         }
         await undoRating(
           checkpoint.card.word_id,
@@ -121,16 +126,16 @@ export function useGrading (
       setQueue(checkpoint.queue)
       setProgress(checkpoint.progress)
       setCheckpoint(null)
-      return true
+      return { success: true }
     } catch (error) {
       showToast(
         error instanceof ApiError && error.status === 409
           ? 'A newer rating was saved. This rating can’t be undone.'
           : 'Couldn’t undo the rating. Try again.'
       )
-      return false
+      return { success: false }
     } finally {
-      undoInFlight.current = false
+      undoInFlightRef.current = false
       setUndoing(false)
     }
   }

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   ApiError,
   apiRequest,
-  checkHealth,
+  isHealthy,
   fetchLearnerScore,
   flagWord,
   login,
@@ -124,7 +124,9 @@ describe('apiRequest', () => {
 
   it('toasts when a request fails', async () => {
     const toasts: string[] = []
-    setToastHandler((message) => toasts.push(message))
+    setToastHandler((message) => {
+      toasts.push(message)
+    })
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(jsonResponse(500, { detail: 'Server error' }))
@@ -138,7 +140,9 @@ describe('apiRequest', () => {
 
   it('toasts when the network is unreachable', async () => {
     const toasts: string[] = []
-    setToastHandler((message) => toasts.push(message))
+    setToastHandler((message) => {
+      toasts.push(message)
+    })
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
 
     await expect(
@@ -149,7 +153,9 @@ describe('apiRequest', () => {
 
   it('does not toast by default', async () => {
     const toasts: string[] = []
-    setToastHandler((message) => toasts.push(message))
+    setToastHandler((message) => {
+      toasts.push(message)
+    })
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(jsonResponse(500, { detail: 'Server error' }))
@@ -166,7 +172,9 @@ describe('rateCard', () => {
     [500, 'Couldn’t save your progress. You can keep studying.']
   ])('shows learner-facing copy for HTTP %i without a duplicate toast', async (status, message) => {
     const toasts: string[] = []
-    setToastHandler((toast) => toasts.push(toast))
+    setToastHandler((toast) => {
+      toasts.push(toast)
+    })
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
       jsonResponse(status, { detail: 'Internal API wording' })
     ))
@@ -177,7 +185,9 @@ describe('rateCard', () => {
 
   it('explains a network failure without promising a later sync', async () => {
     const toasts: string[] = []
-    setToastHandler((message) => toasts.push(message))
+    setToastHandler((message) => {
+      toasts.push(message)
+    })
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
 
     await expect(rateCard(1, 'hard', '2026-10-15T12:00:00.000Z')).rejects.toThrow('Failed to fetch')
@@ -188,7 +198,9 @@ describe('rateCard', () => {
 describe('flagWord', () => {
   it('posts word_id and reason and toasts on success', async () => {
     const toasts: string[] = []
-    setToastHandler((toast) => toasts.push(toast))
+    setToastHandler((toast) => {
+      toasts.push(toast)
+    })
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, {}))
     vi.stubGlobal('fetch', fetchMock)
     document.cookie = 'csrftoken=test-token; path=/'
@@ -211,7 +223,9 @@ describe('flagWord', () => {
     [500, 'Couldn’t flag this card. Try again.']
   ])('shows learner-facing copy for HTTP %i', async (status, message) => {
     const toasts: string[] = []
-    setToastHandler((toast) => toasts.push(toast))
+    setToastHandler((toast) => {
+      toasts.push(toast)
+    })
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
       jsonResponse(status, { detail: 'Internal API wording' })
     ))
@@ -269,14 +283,14 @@ describe('fetchLearnerScore', () => {
   })
 })
 
-describe('checkHealth', () => {
+describe('isHealthy', () => {
   it('returns true when /api/health/ is ok', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       jsonResponse(200, { status: 'ok', service: 'juzi', database: 'connected' })
     )
     vi.stubGlobal('fetch', fetchMock)
 
-    await expect(checkHealth()).resolves.toBe(true)
+    await expect(isHealthy()).resolves.toBe(true)
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/health/',
       expect.objectContaining({ headers: { Accept: 'application/json' } })
@@ -290,9 +304,9 @@ describe('checkHealth', () => {
         jsonResponse(500, { status: 'error', service: 'juzi', database: 'disconnected' })
       )
     )
-    await expect(checkHealth()).resolves.toBe(false)
+    await expect(isHealthy()).resolves.toBe(false)
 
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
-    await expect(checkHealth()).resolves.toBe(false)
+    await expect(isHealthy()).resolves.toBe(false)
   })
 })

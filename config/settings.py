@@ -51,6 +51,9 @@ CSRF_TRUSTED_ORIGINS = tuple(origin.strip() for origin in _CSRF_ORIGINS if origi
 
 # Application definition
 
+API_APP = "api"
+SETTING_NAME = "NAME"
+
 INSTALLED_APPS = (
     "django.contrib.admin",
     "django.contrib.auth",
@@ -60,7 +63,7 @@ INSTALLED_APPS = (
     "django.contrib.staticfiles",
     "corsheaders",
     "rest_framework",
-    "api",
+    API_APP,
 )
 
 MIDDLEWARE = (
@@ -97,16 +100,21 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
+#
+# WPS407 mutable module constant: ignored for this file in .flake8 — Django
+# settings (DATABASES, LOGGING, REST_FRAMEWORK, …) must stay mutable dicts.
+
+CONN_MAX_AGE_SECONDS = 600
 
 DATABASES = {
     "default": dj_database_url.config(
         default="postgres://juzi:juzi@localhost:5432/juzi_development",
-        conn_max_age=600,
+        conn_max_age=CONN_MAX_AGE_SECONDS,
         engine="django.db.backends.postgresql",
     )
 }
 DATABASES["default"]["TEST"] = {
-    "NAME": os.getenv("POSTGRES_TEST_DB", "juzi_test"),
+    SETTING_NAME: os.getenv("POSTGRES_TEST_DB", "juzi_test"),
 }
 
 
@@ -115,16 +123,16 @@ DATABASES["default"]["TEST"] = {
 
 AUTH_PASSWORD_VALIDATORS = (
     {
-        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
+        SETTING_NAME: ("django.contrib.auth.password_validation.UserAttributeSimilarityValidator"),
     },
     {
-        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        SETTING_NAME: "django.contrib.auth.password_validation.MinimumLengthValidator",
     },
     {
-        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
+        SETTING_NAME: "django.contrib.auth.password_validation.CommonPasswordValidator",
     },
     {
-        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
+        SETTING_NAME: "django.contrib.auth.password_validation.NumericPasswordValidator",
     },
 )
 
@@ -190,13 +198,13 @@ LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "handlers": {
-        "api": {
+        API_APP: {
             "class": "logging.StreamHandler",
         },
     },
     "loggers": {
-        "api": {
-            "handlers": ["api"],
+        API_APP: {
+            "handlers": [API_APP],
             "level": "INFO",
             "propagate": False,
         },

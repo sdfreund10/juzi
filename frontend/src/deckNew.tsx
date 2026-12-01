@@ -20,7 +20,7 @@ export function DeckNew () {
   const [size, setSize] = useState<DeckSize>(40)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
-  const alive = useRef(true)
+  const aliveRef = useRef(true)
   const promptRef = useRef<HTMLTextAreaElement>(null)
 
   useLayoutEffect(() => {
@@ -30,7 +30,7 @@ export function DeckNew () {
 
   useEffect(() => {
     return () => {
-      alive.current = false
+      aliveRef.current = false
     }
   }, [])
 
@@ -42,14 +42,14 @@ export function DeckNew () {
     setSubmitting(true)
     try {
       const deck = await buildDeck(trimmed, size)
-      if (!alive.current) return
-      if (!Number.isInteger(deck.id) || deck.id < 1) {
+      if (!aliveRef.current) return
+      if (!Number.isSafeInteger(deck.id) || deck.id < 1) {
         setError(UNAVAILABLE)
         return
       }
       navigate({ name: 'session-new', categoryId: deck.id }, { replace: true })
     } catch (error_) {
-      if (!alive.current) return
+      if (!aliveRef.current) return
       if (error_ instanceof ApiError && error_.status === 401) {
         clearUser()
         return
@@ -58,7 +58,7 @@ export function DeckNew () {
         error_ instanceof ApiError && error_.message === NO_MATCH ? NO_MATCH : UNAVAILABLE
       )
     } finally {
-      if (alive.current) setSubmitting(false)
+      if (aliveRef.current) setSubmitting(false)
     }
   }
 

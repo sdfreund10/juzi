@@ -81,6 +81,9 @@ export function categoriesAvailableOffline (): Category[] | null {
     const category = categoryFromDeck(entry)
     if (!byId.has(category.id)) byId.set(category.id, category)
   }
+  // prefer-iterator-to-array: wants Iterator#toArray() — our TS lib is ES2024
+  // and lacks toArray; keep the spread (also preferred by prefer-spread).
+  // eslint-disable-next-line unicorn/prefer-iterator-to-array
   return byId.size > 0 ? [...byId.values()] : null
 }
 
@@ -126,13 +129,13 @@ function dropOneDeck (entries: OfflineDeckEntry[]): OfflineDeckEntry[] {
   const prefetchIndex = [...entries]
     .map((entry, index) => ({ entry, index }))
     .filter(({ entry }) => entry.source === 'prefetch')
-    .sort((a, b) => a.entry.cachedAt.localeCompare(b.entry.cachedAt))[0]?.index
+    .toSorted((a, b) => a.entry.cachedAt.localeCompare(b.entry.cachedAt))[0]?.index
   if (prefetchIndex !== undefined) {
     return entries.filter((_, index) => index !== prefetchIndex)
   }
   const oldestIndex = [...entries]
     .map((entry, index) => ({ entry, index }))
-    .sort((a, b) => a.entry.cachedAt.localeCompare(b.entry.cachedAt))[0]?.index
+    .toSorted((a, b) => a.entry.cachedAt.localeCompare(b.entry.cachedAt))[0]?.index
   return oldestIndex === undefined ? entries.slice(0, -1) : entries.filter((_, index) => index !== oldestIndex)
 }
 

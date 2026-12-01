@@ -124,7 +124,7 @@ export async function apiRequest<T> (path: string, options: RequestOptions = {})
   return response.status === 204 ? (undefined as T) : ((await response.json()) as T)
 }
 
-export async function checkHealth (): Promise<boolean> {
+export async function isHealthy (): Promise<boolean> {
   try {
     const response = await fetch('/api/health/', {
       headers: { Accept: 'application/json' }

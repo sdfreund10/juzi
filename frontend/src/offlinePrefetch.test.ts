@@ -133,13 +133,8 @@ describe('startOfflinePrefetch', () => {
 
   it('waits while a learner session build is in flight', async () => {
     const categories = [category({ id: 1, name: 'A' })]
-    let resolveSession!: (value: StudySession) => void
-    vi.mocked(createSession).mockImplementation(
-      () =>
-        new Promise((resolve) => {
-          resolveSession = resolve
-        })
-    )
+    const { promise, resolve: resolveSession } = Promise.withResolvers<StudySession>()
+    vi.mocked(createSession).mockImplementation(() => promise)
 
     beginLearnerSessionBuild()
     startOfflinePrefetch(categories, 'novice')
@@ -153,14 +148,10 @@ describe('startOfflinePrefetch', () => {
 
   it('resumes a prefetch queued after a running fill is stopped', async () => {
     const categories = [category({ id: 1, name: 'A' })]
-    let releaseFirst!: (value: StudySession) => void
+    const { promise: firstPromise, resolve: releaseFirst } =
+      Promise.withResolvers<StudySession>()
     vi.mocked(createSession)
-      .mockImplementationOnce(
-        () =>
-          new Promise((resolve) => {
-            releaseFirst = resolve
-          })
-      )
+      .mockImplementationOnce(() => firstPromise)
       .mockResolvedValue(session(1))
 
     startOfflinePrefetch(categories, 'novice')

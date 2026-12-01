@@ -4,7 +4,7 @@ export function initializeMonitoring (): void {
   const dsn = import.meta.env.VITE_SENTRY_DSN
   if (!dsn) return
 
-  const apiOrigin = globalThis.location.origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const apiOrigin = globalThis.location.origin.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)
   Sentry.init({
     dsn,
     environment: import.meta.env.MODE,

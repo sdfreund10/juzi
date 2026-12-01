@@ -51,7 +51,7 @@ and `AGENTS.md` unchanged.
 
 Add a `JUZ` check to `styleguide/checker.py` (flake8 local plugin). Prefer a
 `visit_*` on the AST. Register the message with a new `JUZxxx` code. Keep
-`flake8 --select=WPS,JUZ` and the ondivi CI step as the gate for new lines.
+`flake8 --select=WPS,JUZ` as the full-repo CI hard gate.
 
 Do not put project bans in Ruff `select`. Ruff remains the hard gate for its
 existing codes only.

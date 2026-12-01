@@ -20,7 +20,7 @@ export function recentlyPracticedDecks (
 ): Category[] {
   return categories
     .filter((category) => category.last_practiced_at !== null)
-    .sort((a, b) => {
+    .toSorted((a, b) => {
       const aAt = a.last_practiced_at ?? ''
       const bAt = b.last_practiced_at ?? ''
       return bAt.localeCompare(aAt)
@@ -36,7 +36,7 @@ export function readPinnedDeckIds (): number[] {
     return Array.isArray(parsed)
       ? parsed.filter(
         (value): value is number =>
-          typeof value === 'number' && Number.isInteger(value)
+          typeof value === 'number' && Number.isSafeInteger(value)
       )
       : []
   } catch {

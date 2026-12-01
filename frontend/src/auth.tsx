@@ -1,6 +1,6 @@
 import { createContext, type ComponentChildren } from 'preact'
 import { useContext, useEffect, useState } from 'preact/hooks'
-import { ApiError, checkHealth, fetchMe, type AuthUser } from './api'
+import { ApiError, isHealthy, fetchMe, type AuthUser } from './api'
 import {
   clearOfflineStore,
   readOfflineUser,
@@ -19,7 +19,7 @@ type AuthContextValue = {
   setUser: (user: AuthUser) => void
   clearUser: () => void
   enterOffline: () => void
-  retryConnection: () => Promise<boolean>
+  retryConnection: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -34,7 +34,7 @@ function userFromCache (cached: OfflineCachedUser): AuthUser {
 
 export function AuthProvider ({ children }: { children: ComponentChildren }) {
   const [ready, setReady] = useState(false)
-  const [user, setUserState] = useState<AuthUser | null>(null)
+  const [sessionUser, setSessionUser] = useState<AuthUser | null>(null)
   const [bootError, setBootError] = useState<string | null>(null)
   const [offline, setOffline] = useState(false)
   const [connectionLost, setConnectionLost] = useState(false)
@@ -55,30 +55,30 @@ export function AuthProvider ({ children }: { children: ComponentChildren }) {
             proficiency_level: me.proficiency_level
           })
           setHasOfflineCache(true)
-          setUserState(me)
+          setSessionUser(me)
         } else {
-          setUserState(null)
+          setSessionUser(null)
         }
         setOffline(false)
         setConnectionLost(false)
       } catch (error) {
         if (isCancelled) return
         if (error instanceof ApiError && error.status === 401) {
-          setUserState(null)
+          setSessionUser(null)
           return
         }
-        const healthy = await checkHealth()
+        const healthy = await isHealthy()
         if (isCancelled) return
         if (!healthy) {
           const cached = readOfflineUser()
           setHasOfflineCache(cached !== null)
           setConnectionLost(true)
           setOffline(false)
-          setUserState(cached ? userFromCache(cached) : null)
+          setSessionUser(cached ? userFromCache(cached) : null)
           return
         }
         setBootError(error instanceof Error ? error.message : 'Failed to reach API')
-        setUserState(null)
+        setSessionUser(null)
       } finally {
         if (!isCancelled) setReady(true)
       }
@@ -99,7 +99,7 @@ export function AuthProvider ({ children }: { children: ComponentChildren }) {
       proficiency_level: next.proficiency_level
     })
     setHasOfflineCache(true)
-    setUserState(next)
+    setSessionUser(next)
   }
 
   function clearUser () {
@@ -108,21 +108,21 @@ export function AuthProvider ({ children }: { children: ComponentChildren }) {
     setHasOfflineCache(false)
     setOffline(false)
     setConnectionLost(false)
-    setUserState(null)
+    setSessionUser(null)
   }
 
   function enterOffline () {
     const cached = readOfflineUser()
     if (!cached) return
-    setUserState(userFromCache(cached))
+    setSessionUser(userFromCache(cached))
     setOffline(true)
     setConnectionLost(false)
     setBootError(null)
   }
 
-  async function retryConnection (): Promise<boolean> {
-    const healthy = await checkHealth()
-    if (!healthy) return false
+  async function retryConnection (): Promise<void> {
+    const healthy = await isHealthy()
+    if (!healthy) return
     try {
       const me = await fetchMe()
       if (me.authenticated) {
@@ -131,22 +131,19 @@ export function AuthProvider ({ children }: { children: ComponentChildren }) {
           proficiency_level: me.proficiency_level
         })
         setHasOfflineCache(true)
-        setUserState(me)
+        setSessionUser(me)
       } else {
-        setUserState(null)
+        setSessionUser(null)
       }
       setOffline(false)
       setConnectionLost(false)
       setBootError(null)
-      return true
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        setUserState(null)
+        setSessionUser(null)
         setOffline(false)
         setConnectionLost(false)
-        return true
       }
-      return false
     }
   }
 
@@ -154,7 +151,7 @@ export function AuthProvider ({ children }: { children: ComponentChildren }) {
     <AuthContext.Provider
       value={{
         ready,
-        user,
+        user: sessionUser,
         bootError,
         offline,
         connectionLost,

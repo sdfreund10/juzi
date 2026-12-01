@@ -8,6 +8,7 @@ from api.models import Category, Learner
 from api.services.difficulty import DIFFICULTY_HSK_LEVEL_MAP
 
 HSK_CATEGORY_PREFIX = "HSK "
+ACTIVE_WORDS = "active_words"
 
 
 def topic_categories_queryset(*, user: AbstractBaseUser) -> QuerySet[Category]:
@@ -32,7 +33,7 @@ def topic_categories_queryset(*, user: AbstractBaseUser) -> QuerySet[Category]:
         )
         .annotate(
             novice_count=Count(
-                "active_words",
+                ACTIVE_WORDS,
                 filter=models_q(
                     active_words__hsk_level__in=DIFFICULTY_HSK_LEVEL_MAP[
                         Learner.ProficiencyLevel.NOVICE
@@ -40,7 +41,7 @@ def topic_categories_queryset(*, user: AbstractBaseUser) -> QuerySet[Category]:
                 ),
             ),
             intermediate_count=Count(
-                "active_words",
+                ACTIVE_WORDS,
                 filter=models_q(
                     active_words__hsk_level__in=DIFFICULTY_HSK_LEVEL_MAP[
                         Learner.ProficiencyLevel.INTERMEDIATE
@@ -48,7 +49,7 @@ def topic_categories_queryset(*, user: AbstractBaseUser) -> QuerySet[Category]:
                 ),
             ),
             advanced_count=Count(
-                "active_words",
+                ACTIVE_WORDS,
                 filter=models_q(
                     active_words__hsk_level__in=DIFFICULTY_HSK_LEVEL_MAP[
                         Learner.ProficiencyLevel.ADVANCED
@@ -56,7 +57,7 @@ def topic_categories_queryset(*, user: AbstractBaseUser) -> QuerySet[Category]:
                 ),
             ),
             expert_count=Count(
-                "active_words",
+                ACTIVE_WORDS,
                 filter=models_q(
                     active_words__hsk_level__in=DIFFICULTY_HSK_LEVEL_MAP[
                         Learner.ProficiencyLevel.EXPERT

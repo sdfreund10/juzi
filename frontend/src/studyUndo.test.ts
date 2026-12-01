@@ -20,7 +20,7 @@ vi.mock('./auth', () => ({
     setUser: () => {},
     clearUser: () => {},
     enterOffline: () => {},
-    retryConnection: async () => true
+    retryConnection: async () => {}
   })
 }))
 
@@ -52,16 +52,16 @@ function json (body: unknown, status = 200) {
 }
 
 function deferredResponse () {
-  let resolve!: (response: Response) => void
-  const promise = new Promise<Response>((_resolve) => { resolve = _resolve })
-  return { promise, resolve }
+  return Promise.withResolvers<Response>()
 }
 
 beforeEach(() => {
   host = document.createElement('div')
   document.body.append(host)
   toasts = []
-  setToastHandler((message) => toasts.push(message))
+  setToastHandler((message) => {
+    toasts.push(message)
+  })
   fetchMock = vi.fn((path: string) => {
     return Promise.resolve(path === '/api/ratings/undo/' ? new Response(null, { status: 204 }) : json({}))
   })

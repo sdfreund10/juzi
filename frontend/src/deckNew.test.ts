@@ -168,10 +168,8 @@ it('signs out on 401', async () => {
 })
 
 it('disables Build and shows Choosing words while the request is in flight', async () => {
-  let release: (response: Response) => void = () => {}
-  vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => {
-    release = resolve
-  })))
+  const { promise, resolve: release } = Promise.withResolvers<Response>()
+  vi.stubGlobal('fetch', vi.fn(() => promise))
   const replace = vi.spyOn(globalThis.history, 'replaceState')
   await mount()
   await typePrompt('tea')

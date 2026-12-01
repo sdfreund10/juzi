@@ -10,7 +10,7 @@ const catalog = vi.hoisted(() => ({ categories: [] as Category[] }))
 vi.mock('./auth', () => ({
   useAuth: () => ({
     offline: auth.offline,
-    retryConnection: async () => false
+    retryConnection: async () => {}
   })
 }))
 
@@ -41,7 +41,7 @@ function category (
 }
 
 function sectionLabels () {
-  return [...host.querySelectorAll('.deck-section h2')].map(
+  return [...host.querySelectorAll(':scope .deck-section h2')].map(
     (heading) => heading.textContent
   )
 }
@@ -70,7 +70,7 @@ it('opens the new deck form from the custom decks section', async () => {
   expect(section?.textContent).toContain('Custom decks')
   const button = section?.querySelector<HTMLButtonElement>('button.build-deck')
   expect(button?.textContent).toBe('+ Build new deck')
-  expect(host.querySelector('h1 + .build-deck')).toBeNull()
+  expect(host.querySelector(':scope h1 + .build-deck')).toBeNull()
   expect(host.textContent).toContain('No decks yet. Seed vocabulary to get started.')
   await act(() => {
     button!.click()

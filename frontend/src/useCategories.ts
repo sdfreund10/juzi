@@ -8,16 +8,15 @@ import {
   writeOfflineCategories
 } from './offlineStore'
 
-type OnlineCategories = {
-  email: string
-  categories: Category[] | null
-  error: string | null
-}
-
 export function useCategories (): {
   categories: Category[] | null
   error: string | null
 } {
+  type OnlineCategories = {
+    email: string
+    categories: Category[] | null
+    error: string | null
+  }
   const { user, offline, clearUser } = useAuth()
   const [online, setOnline] = useState<OnlineCategories | null>(null)
   const clearUserRef = useRef(clearUser)
@@ -79,11 +78,9 @@ export function useCategories (): {
     }
   }
 
-  if (online?.email !== user.email) {
-    return { categories: null, error: null }
-  }
-
-  return { categories: online.categories, error: online.error }
+  return online?.email === user.email
+    ? { categories: online.categories, error: online.error }
+    : { categories: null, error: null }
 }
 
 export function useCategory (categoryId: number): {
