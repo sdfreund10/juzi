@@ -104,8 +104,8 @@ export function useGrading (
     }
   }
 
-  async function didUndo (): Promise<boolean> {
-    if (!checkpoint || undoInFlightRef.current) return false
+  async function undo (): Promise<{ success: boolean }> {
+    if (!checkpoint || undoInFlightRef.current) return { success: false }
 
     undoInFlightRef.current = true
     setUndoing(true)
@@ -115,7 +115,7 @@ export function useGrading (
           // Wait for the rating to be saved before attempting to undo.
           await checkpoint.savedRating
         } catch {
-          return false
+          return { success: false }
         }
         await undoRating(
           checkpoint.card.word_id,
@@ -126,14 +126,14 @@ export function useGrading (
       setQueue(checkpoint.queue)
       setProgress(checkpoint.progress)
       setCheckpoint(null)
-      return true
+      return { success: true }
     } catch (error) {
       showToast(
         error instanceof ApiError && error.status === 409
           ? 'A newer rating was saved. This rating can’t be undone.'
           : 'Couldn’t undo the rating. Try again.'
       )
-      return false
+      return { success: false }
     } finally {
       undoInFlightRef.current = false
       setUndoing(false)
@@ -147,6 +147,6 @@ export function useGrading (
     undoing,
     scoreIncrease,
     grade,
-    didUndo
+    undo
   }
 }

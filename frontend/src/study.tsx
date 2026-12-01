@@ -138,7 +138,7 @@ function StudySessionView ({
   offline: boolean
 }) {
   const [revealed, setRevealed] = useState(false)
-  const { queue, progress, canUndo, undoing, scoreIncrease, grade, didUndo } = useGrading(
+  const { queue, progress, canUndo, undoing, scoreIncrease, grade, undo } = useGrading(
     session.cards,
     { shouldPersist: !offline, difficulties: session.difficulties }
   )
@@ -171,7 +171,8 @@ function StudySessionView ({
 
   async function onUndo () {
     setConfirmFlag(false)
-    if (await didUndo()) {
+    const { success } = await undo()
+    if (success) {
       setRevealed(true)
     }
   }
