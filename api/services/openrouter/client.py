@@ -15,6 +15,7 @@ from api.services.openrouter.errors import (
 )
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+HTTP_OK = 200
 
 type RequestTimeout = tuple[float, float]
 
@@ -41,7 +42,7 @@ def _send_post(url: str, body: dict[str, Any], timeout: RequestTimeout) -> reque
 
 
 def _decode_json(response: requests.Response) -> Any:
-    if response.status_code != 200:
+    if response.status_code != HTTP_OK:
         raise OpenRouterRequestFailed("The OpenRouter request failed.")
     try:
         return response.json()
