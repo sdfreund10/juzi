@@ -24,9 +24,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from prep_analyze import OPENROUTER_API_KEY  # noqa: E402
-from prep_pending import load_pending_for_args  # noqa: E402
-from prep_process import DEFAULT_WORKERS, process_pending_cards  # noqa: E402
+from card_prep.analyze import OPENROUTER_API_KEY  # noqa: E402
+from card_prep.pending import load_pending_for_args  # noqa: E402
+from card_prep.process import DEFAULT_WORKERS, process_pending_cards  # noqa: E402
 
 DEFAULT_IN = ROOT / "data" / "hsk" / "cards.json"
 DEFAULT_OUT = ROOT / "data" / "hsk" / "prepped_cards.json"

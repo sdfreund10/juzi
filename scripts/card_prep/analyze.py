@@ -10,7 +10,14 @@ from typing import Any
 
 import requests
 from hsk_categories import STUDY_CATEGORIES
-from prep_card_model import (
+
+from api.services.openrouter import (
+    OPENROUTER_URL,
+    example_sentence_schema,
+    parse_chat_json,
+    strict_json_schema,
+)
+from card_prep.model import (
     KEY_CATEGORY,
     KEY_CHINESE,
     KEY_EXCLUDE,
@@ -19,13 +26,6 @@ from prep_card_model import (
     KEY_SIMPLIFIED,
     Card,
     format_word,
-)
-
-from api.services.openrouter import (
-    OPENROUTER_URL,
-    example_sentence_schema,
-    parse_chat_json,
-    strict_json_schema,
 )
 
 MODEL = "openai/gpt-6-luna"

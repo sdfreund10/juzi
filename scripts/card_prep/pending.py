@@ -6,7 +6,8 @@ import json
 from pathlib import Path
 
 from card_files import load_rows, write_rows
-from prep_card_model import Card, card_key
+
+from card_prep.model import Card, card_key
 
 
 def select_pending(cards: list[Card], done: set, limit: int | None) -> list[Card]:

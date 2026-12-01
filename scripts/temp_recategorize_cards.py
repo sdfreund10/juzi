@@ -16,10 +16,13 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from card_files import write_rows  # noqa: E402
-from recategorize_analyze import OPENROUTER_API_KEY  # noqa: E402
-from recategorize_io import load_rows  # noqa: E402
-from recategorize_normalize import apply_limit, normalize_or_queue  # noqa: E402
-from recategorize_process import DEFAULT_WORKERS, process_cards  # noqa: E402
+from card_recategorize.analyze import OPENROUTER_API_KEY  # noqa: E402
+from card_recategorize.normalize import (  # noqa: E402
+    apply_limit,
+    load_rows,
+    normalize_or_queue,
+)
+from card_recategorize.process import DEFAULT_WORKERS, process_cards  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_IN = ROOT / "data" / "hsk" / "prepped_cards.json"

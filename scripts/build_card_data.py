@@ -11,7 +11,7 @@ import json
 import sys
 from pathlib import Path
 
-from hsk_build import LEVELS, build_cards
+from card_build.cards import LEVELS, build_cards
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_RAW = ROOT / "data" / "hsk" / "raw"

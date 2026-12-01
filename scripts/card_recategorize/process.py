@@ -9,7 +9,8 @@ from pathlib import Path
 from typing import Any
 
 from card_files import write_rows
-from recategorize_analyze import categorize_card
+
+from card_recategorize.analyze import categorize_card
 
 DEFAULT_WORKERS = 12
 KEY_FAILURE = "failure"

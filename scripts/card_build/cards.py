@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import TypedDict
 
-from hsk_meanings import choose_english_basic, useful_meanings
+from card_build.meanings import choose_english_basic, useful_meanings
 
 LEVELS = (1, 2, 3, 4, 5, 6, 7)
 Levels = tuple[int, ...]

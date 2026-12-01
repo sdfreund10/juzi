@@ -10,8 +10,9 @@ from pathlib import Path
 from typing import Any
 
 from card_files import UTF8, write_rows
-from prep_analyze import analyze_card
-from prep_card_model import Card, prep_row
+
+from card_prep.analyze import analyze_card
+from card_prep.model import Card, prep_row
 
 DEFAULT_WORKERS = 12
 KEY_FAILURE = "failure"
