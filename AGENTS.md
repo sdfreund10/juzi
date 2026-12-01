@@ -71,13 +71,14 @@ Write short declarative sentences with no long dash and no colon as a connector.
 
 ## Project guidance
 
-Repo-specific product, stack, and memory rules. Memories promotion automation
-promotes reviewed bullets from `.agents/Memories.md` into this section (Code /
-Tests / Product as appropriate) and clears them. Skills that treat this file as
-the style and product bar (`pr-review`, `promote-lint`, `respond-to-review`)
-read these rules here.
+Repo-specific product, stack, and memory rules follow in the Code / Tests /
+Product / Agent Work headings below. Memories promotion automation promotes
+reviewed bullets from `.agents/Memories.md` into those headings (matching their
+`##` names) and clears them. Skills that treat this file as the style and
+product bar (`pr-review`, `promote-lint`, `respond-to-review`) read these rules
+here.
 
-### Code
+## Code
 
 The most important quality of written code is simplicity and readability. Write code so a person can understand what it does by reading it, without having to trace unnecessary indirection or infer hidden behavior.
 
@@ -109,7 +110,7 @@ The most important quality of written code is simplicity and readability. Write 
 - Soft-delete words with `archived_at`. Practice surfaces use `Word.objects.active()`.
 - Keep OpenRouter JSON-schema wrapping and chat JSON parsing in `api.services.openrouter`, shared by word review and card prep.
 
-### Tests
+## Tests
 
 - Write tests for meaningful behavior and outcomes, not to mirror implementation details.
 - Stub as little as practical. Prefer exercising real collaborators when that keeps the test clear and focused.
@@ -119,7 +120,7 @@ The most important quality of written code is simplicity and readability. Write 
 - Do not add parameters, hooks, or other production code only to make a test easier. Adapt the test to the production API with fixtures, the real clock, or mocks in the test.
 - When a test checks a random choice among valid options, stub the chooser so it selects from the options the subject supplies. A fixed return value can pass even when that set is wrong.
 
-### Product
+## Product
 
 - Keep juzi focused on traditional Chinese vocabulary practice in its three established directions: pinyin to English, English to Chinese, and Chinese to English.
 - Preserve the private household use case, admin-provisioned accounts, English app chrome, and same-origin session authentication.
@@ -133,7 +134,7 @@ The most important quality of written code is simplicity and readability. Write 
 - Word review reads the saved word. It may suggest English gloss or example edits, or archiving a word uncommon in Taiwan. Dictionary headwords are context. Do not suggest a replacement word.
 - Draw session progress as one bar from an easy count and the set of hard word ids. The easy portion only grows. The hard portion grows on a hard grade and shrinks if that card is later marked easy.
 
-### Agent Work
+## Agent Work
 
 - Keep changes focused and explain meaningful tradeoffs.
 - Verify changes with relevant checks when the task calls for verification; report what was run and any limits.
