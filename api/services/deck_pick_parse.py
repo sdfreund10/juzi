@@ -43,6 +43,8 @@ def _chat_content(payload: object) -> object | None:
         parsed = parse_chat_json(payload)
     except (ValueError, json.JSONDecodeError):
         return None
+    except (KeyError, IndexError, TypeError):
+        return None
 
     finish_reason = _finish_reason(payload)
     if finish_reason != "stop":

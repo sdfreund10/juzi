@@ -117,6 +117,13 @@ def _chat_response(
     return response
 
 
+def _chat_payload(payload: object, *, status_code: int = 200) -> Mock:
+    response = Mock()
+    response.status_code = status_code
+    response.json.return_value = payload
+    return response
+
+
 class _Provider:
     """One stand-in for ``requests.post``.
 
@@ -700,6 +707,11 @@ def test_missing_catalog_or_a_provider_failure_saves_nothing(
         _chat_response([1], name="   "),
         _chat_response([1], content="not-json"),
         _chat_response([1], status_code=500),
+        _chat_payload({}),
+        _chat_payload({"choices": []}),
+        _chat_payload(
+            {"choices": [{"finish_reason": "stop", "message": None}]},
+        ),
     ],
 )
 def test_a_bad_selection_response_saves_nothing(
