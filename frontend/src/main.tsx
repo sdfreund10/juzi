@@ -6,5 +6,5 @@ import { registerServiceWorker } from './registerServiceWorker.ts'
 
 initializeMonitoring()
 
-render(<App />, document.getElementById('app')!)
+render(<App />, document.querySelector('#app')!)
 registerServiceWorker()

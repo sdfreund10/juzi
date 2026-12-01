@@ -20,8 +20,8 @@ export function SessionFooter () {
       await logout()
       clearUser()
       navigate({ name: 'home' }, { replace: true })
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
+    } catch (error_) {
+      if (error_ instanceof ApiError && error_.status === 401) {
         clearUser()
         navigate({ name: 'home' }, { replace: true })
         return

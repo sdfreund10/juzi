@@ -8,10 +8,10 @@ const SIZES: DeckSize[] = [20, 40, 60]
 const NO_MATCH = 'No matching words.'
 const UNAVAILABLE = 'Could not build a deck. Try again.'
 
-function fitPrompt (el: HTMLTextAreaElement) {
-  el.style.height = 'auto'
-  const next = el.scrollHeight
-  if (next > 0) el.style.height = `${next}px`
+function fitPrompt (element: HTMLTextAreaElement) {
+  element.style.height = 'auto'
+  const next = element.scrollHeight
+  if (next > 0) element.style.height = `${next}px`
 }
 
 export function DeckNew () {
@@ -24,8 +24,8 @@ export function DeckNew () {
   const promptRef = useRef<HTMLTextAreaElement>(null)
 
   useLayoutEffect(() => {
-    const el = promptRef.current
-    if (el) fitPrompt(el)
+    const element = promptRef.current
+    if (element) fitPrompt(element)
   }, [prompt])
 
   useEffect(() => {
@@ -48,14 +48,14 @@ export function DeckNew () {
         return
       }
       navigate({ name: 'session-new', categoryId: deck.id }, { replace: true })
-    } catch (err) {
+    } catch (error_) {
       if (!alive.current) return
-      if (err instanceof ApiError && err.status === 401) {
+      if (error_ instanceof ApiError && error_.status === 401) {
         clearUser()
         return
       }
       setError(
-        err instanceof ApiError && err.message === NO_MATCH ? NO_MATCH : UNAVAILABLE
+        error_ instanceof ApiError && error_.message === NO_MATCH ? NO_MATCH : UNAVAILABLE
       )
     } finally {
       if (alive.current) setSubmitting(false)
@@ -86,7 +86,7 @@ export function DeckNew () {
             required
             value={prompt}
             disabled={submitting}
-            onInput={(e) => setPrompt((e.target as HTMLTextAreaElement).value)}
+            onInput={(event) => setPrompt((event.target as HTMLTextAreaElement).value)}
           />
         </label>
 

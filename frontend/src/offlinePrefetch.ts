@@ -18,7 +18,7 @@ import {
 
 let learnerSessionInFlight = 0
 let fillGeneration = 0
-let fillRunning = false
+let isFillRunning = false
 let fillQueued: {
   categories: Category[]
   proficiency: ProficiencyLevel
@@ -30,7 +30,7 @@ export function beginLearnerSessionBuild (): void {
 
 export function endLearnerSessionBuild (): void {
   learnerSessionInFlight = Math.max(0, learnerSessionInFlight - 1)
-  if (learnerSessionInFlight === 0 && fillQueued && !fillRunning) {
+  if (learnerSessionInFlight === 0 && fillQueued && !isFillRunning) {
     const next = fillQueued
     fillQueued = null
     startOfflinePrefetch(next.categories, next.proficiency)
@@ -40,7 +40,7 @@ export function endLearnerSessionBuild (): void {
 export function stopOfflinePrefetch (): void {
   fillGeneration += 1
   fillQueued = null
-  fillRunning = false
+  isFillRunning = false
 }
 
 export function prefetchCandidateIds (categories: Category[]): number[] {
@@ -61,8 +61,7 @@ async function runFill (
 ): Promise<void> {
   const candidates = prefetchCandidateIds(categories)
   for (const categoryId of candidates) {
-    if (generation !== fillGeneration) return
-    if (offlineDeckCount() >= OFFLINE_DECK_LIMIT) return
+    if ((generation !== fillGeneration) || (offlineDeckCount() >= OFFLINE_DECK_LIMIT)) return
     if (cachedCategoryIds().has(categoryId)) continue
     if (learnerSessionInFlight > 0) {
       fillQueued = { categories, proficiency }
@@ -82,13 +81,14 @@ async function runFill (
   }
 }
 
-/** Fill the offline store up to ten decks. Safe to call repeatedly; non-blocking. */
+/**
+Fill the offline store up to ten decks. Safe to call repeatedly; non-blocking.
+*/
 export function startOfflinePrefetch (
   categories: Category[],
   proficiency: ProficiencyLevel | null
 ): void {
-  if (!proficiency) return
-  if (offlineDeckCount() >= OFFLINE_DECK_LIMIT) return
+  if (!proficiency || (offlineDeckCount() >= OFFLINE_DECK_LIMIT)) return
 
   if (learnerSessionInFlight > 0) {
     fillQueued = { categories, proficiency }
@@ -97,17 +97,19 @@ export function startOfflinePrefetch (
 
   fillGeneration += 1
   const generation = fillGeneration
-  fillRunning = true
+  isFillRunning = true
   runFill(generation, categories, proficiency)
     .catch(() => {})
     .finally(() => {
-      if (generation === fillGeneration) {
-        fillRunning = false
-        if (fillQueued && learnerSessionInFlight === 0) {
-          const next = fillQueued
-          fillQueued = null
-          startOfflinePrefetch(next.categories, next.proficiency)
-        }
+      if (generation !== fillGeneration) {
+        return
+      }
+
+      isFillRunning = false
+      if (fillQueued && learnerSessionInFlight === 0) {
+        const next = fillQueued
+        fillQueued = null
+        startOfflinePrefetch(next.categories, next.proficiency)
       }
     })
 }

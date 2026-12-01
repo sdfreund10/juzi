@@ -52,44 +52,48 @@ export function parsePath (pathname: string): Route {
   }
 
   const difficulties = parseDifficulties(segment)
-  if (!difficulties || difficulties.length === 0) return { name: 'home' }
-
-  return { name: 'session', categoryId, difficulties }
+  return !difficulties || difficulties.length === 0 ? { name: 'home' } : { name: 'session', categoryId, difficulties }
 }
 
 export function pathFor (route: Route): string {
   switch (route.name) {
-    case 'home':
+    case 'home': {
       return '/'
-    case 'install':
+    }
+    case 'install': {
       return '/install'
-    case 'proficiency':
+    }
+    case 'proficiency': {
       return '/proficiency'
-    case 'deck-new':
+    }
+    case 'deck-new': {
       return '/decks/new'
-    case 'session-new':
+    }
+    case 'session-new': {
       return `/category/${route.categoryId}/sessions/new`
-    case 'session':
+    }
+    case 'session': {
       return `/category/${route.categoryId}/sessions/${serializeDifficulties(route.difficulties)}`
+    }
   }
 }
 
-let pendingReplaceNavigation = false
+let isPendingReplaceNavigation = false
 
 export function consumePendingReplaceNavigation (): boolean {
-  const value = pendingReplaceNavigation
-  pendingReplaceNavigation = false
+  const value = isPendingReplaceNavigation
+  isPendingReplaceNavigation = false
   return value
 }
 
 export function navigate (route: Route, options: { replace?: boolean } = {}): void {
   const next = pathFor(route)
-  if (next === window.location.pathname) return
+  if (next === globalThis.location.pathname) return
   if (options.replace) {
-    pendingReplaceNavigation = true
-    window.history.replaceState(null, '', next)
+    isPendingReplaceNavigation = true
+    globalThis.history.replaceState(null, '', next)
   } else {
-    window.history.pushState(null, '', next)
+    globalThis.history.pushState(null, '', next)
   }
-  window.dispatchEvent(new PopStateEvent('popstate'))
+  globalThis.dispatchEvent(new PopStateEvent('popstate'))
 }

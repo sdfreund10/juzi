@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { parsePath, pathFor, type Route } from './routes'
 
 function readRoute (): Route {
-  return parsePath(window.location.pathname)
+  return parsePath(globalThis.location.pathname)
 }
 
 export function useRoute (): Route {
@@ -12,14 +12,14 @@ export function useRoute (): Route {
     function onPopState () {
       setRoute(readRoute())
     }
-    window.addEventListener('popstate', onPopState)
-    return () => window.removeEventListener('popstate', onPopState)
+    globalThis.addEventListener('popstate', onPopState)
+    return () => globalThis.removeEventListener('popstate', onPopState)
   }, [])
 
   useEffect(() => {
     const canonical = pathFor(route)
-    if (canonical !== window.location.pathname) {
-      window.history.replaceState(null, '', canonical)
+    if (canonical !== globalThis.location.pathname) {
+      globalThis.history.replaceState(null, '', canonical)
     }
   }, [route])
 

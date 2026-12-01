@@ -18,15 +18,15 @@ export function useLearnerScore (): {
       return
     }
 
-    let cancelled = false
+    let isCancelled = false
 
     async function load () {
       try {
         const next = await fetchLearnerScore()
-        if (!cancelled) setSnapshot(next)
-      } catch (err) {
-        if (cancelled) return
-        if (err instanceof ApiError && err.status === 401) {
+        if (!isCancelled) setSnapshot(next)
+      } catch (error) {
+        if (isCancelled) return
+        if (error instanceof ApiError && error.status === 401) {
           clearUser()
           return
         }
@@ -36,7 +36,7 @@ export function useLearnerScore (): {
 
     load().catch(() => {})
     return () => {
-      cancelled = true
+      isCancelled = true
     }
   }, [user, offline])
 

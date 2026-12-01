@@ -9,7 +9,7 @@ import {
   type StudySession
 } from './api'
 import { useAuth } from './auth'
-import { brandMarkSrc } from './brandMark.ts'
+import { brandMarkSource } from './brandMark.ts'
 import { CaughtUp } from './caughtUp'
 import { DeckComplete } from './deckComplete'
 import {
@@ -36,7 +36,7 @@ const FLAG_REASONS: { value: FlagReason, label: string }[] = [
   { value: 'other', label: 'Other' }
 ]
 
-type StudyProps = {
+type StudyProperties = {
   categoryId: number
   difficulties: Difficulty[]
 }
@@ -96,7 +96,7 @@ function DisplayBlocks ({
       }
     >
       {blocks.map((block) => {
-        const paired =
+        const isPaired =
           block.role === 'word' &&
           block.lines.length === 2 &&
           block.lines[0]?.kind === 'chinese' &&
@@ -118,7 +118,7 @@ function DisplayBlocks ({
             key={`${block.role}-${block.lines.map((l) => l.text).join('|')}`}
             class={`card-block card-block-${block.role}`}
           >
-            {paired ? <div class='prompt-pair'>{linesBody}</div> : linesBody}
+            {isPaired ? <div class='prompt-pair'>{linesBody}</div> : linesBody}
           </div>
         )
       })}
@@ -145,7 +145,7 @@ function StudySessionView ({
   const bodyRef = useRef<HTMLDivElement>(null)
 
   const card = queue[0]
-  const done = !card
+  const isDone = !card
 
   useLayoutEffect(() => {
     if (bodyRef.current) bodyRef.current.scrollTop = 0
@@ -187,14 +187,14 @@ function StudySessionView ({
   }
 
   return (
-    <div class={`study-shell${revealed && !done ? ' revealed' : ''}`}>
+    <div class={`study-shell${revealed && !isDone ? ' revealed' : ''}`}>
       <div class='study-top'>
         <StudyProgress total={session.total} progress={progress} />
         <div class='study-top-bar'>
           <p class='study-category'>
             <img
               class='brand-mark study-mark'
-              src={brandMarkSrc}
+              src={brandMarkSource}
               alt=''
               width='22'
               height='22'
@@ -235,7 +235,7 @@ function StudySessionView ({
           </svg>
           {undoing ? 'Undoing…' : 'Undo'}
         </button>
-        {revealed && !done && !offline
+        {revealed && !isDone && !offline
           ? (
               <button
                 type='button'
@@ -257,7 +257,7 @@ function StudySessionView ({
           : null}
       </div>
 
-      {done
+      {isDone
         ? (
             <div key='deck-complete' class='study-body study-card-enter'>
               <DeckComplete scoreIncrease={scoreIncrease} />
@@ -277,10 +277,12 @@ function StudySessionView ({
                   revealed
                     ? undefined
                     : (event) => {
-                        if (event.key === 'Enter' || event.key === ' ') {
-                          event.preventDefault()
-                          setRevealed(true)
+                        if (!(event.key === 'Enter' || event.key === ' ')) {
+                          return
                         }
+
+                        event.preventDefault()
+                        setRevealed(true)
                       }
                 }
               >
@@ -366,7 +368,7 @@ function StudySessionView ({
   )
 }
 
-export function Study ({ categoryId, difficulties }: StudyProps) {
+export function Study ({ categoryId, difficulties }: StudyProperties) {
   const { offline } = useAuth()
   const { category, ready, missing, error: categoryError } = useCategory(categoryId)
   const [session, setSession] = useState<StudySession | null>(null)
@@ -397,7 +399,7 @@ export function Study ({ categoryId, difficulties }: StudyProps) {
   useEffect(() => {
     if (!ready || missing || categoryError) return
 
-    let cancelled = false
+    let isCancelled = false
     setSession(null)
     setError(null)
     setEmpty(false)
@@ -416,26 +418,26 @@ export function Study ({ categoryId, difficulties }: StudyProps) {
       beginLearnerSessionBuild()
       try {
         const next = await withSessionTiming(() => createSession(categoryId, difficulties))
-        if (cancelled) return
+        if (isCancelled) return
         if (next.cards.length === 0) {
           setEmpty(true)
           return
         }
         cacheOfflineDeck(next, 'studied')
         setSession(next)
-      } catch (err) {
-        if (cancelled) return
+      } catch (error_) {
+        if (isCancelled) return
         if (
-          err instanceof ApiError &&
-          err.status === 400 &&
-          /no cards/i.test(err.message)
+          error_ instanceof ApiError &&
+          error_.status === 400 &&
+          /no cards/i.test(error_.message)
         ) {
           setEmpty(true)
           return
         }
         const message =
-          err instanceof ApiError && err.message
-            ? err.message
+          error_ instanceof ApiError && error_.message
+            ? error_.message
             : 'Could not build deck. Try again.'
         setError(message)
       } finally {
@@ -445,7 +447,7 @@ export function Study ({ categoryId, difficulties }: StudyProps) {
 
     build().catch(() => {})
     return () => {
-      cancelled = true
+      isCancelled = true
     }
   }, [ready, missing, categoryError, categoryId, difficultyKey, offline])
 

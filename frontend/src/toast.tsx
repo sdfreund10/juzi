@@ -24,8 +24,8 @@ export function ToastHost () {
 
   useEffect(() => {
     if (!message) return
-    const id = window.setTimeout(() => setMessage(null), TOAST_MS)
-    return () => window.clearTimeout(id)
+    const id = setTimeout(() => setMessage(null), TOAST_MS)
+    return () => clearTimeout(id)
   }, [message])
 
   if (!message) return null

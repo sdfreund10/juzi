@@ -71,7 +71,7 @@ it('finishes only after the first card is committed to the DOM', async () => {
   await act(() => render(h(Study, { categoryId: 1, difficulties: ['novice'] }), host))
   expect(transactions).toHaveLength(0)
   await act(async () => {
-    resolveResponse(new Response(JSON.stringify({
+    resolveResponse(Response.json({
       category: { id: 1, name: 'Test deck' },
       difficulties: ['novice'],
       total: 1,
@@ -86,7 +86,7 @@ it('finishes only after the first card is committed to the DOM', async () => {
         example_english: '',
         progress: { easy_streak: 0, easy_count: 0, due_on: null, last_practiced_at: null }
       }]
-    })))
+    }))
     await new Promise((resolve) => setTimeout(resolve, 0))
   })
   await Sentry.flush()

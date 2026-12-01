@@ -48,7 +48,7 @@ let toasts: string[]
 let fetchMock: ReturnType<typeof vi.fn>
 
 function json (body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status })
+  return Response.json(body, { status })
 }
 
 function deferredResponse () {
@@ -63,8 +63,7 @@ beforeEach(() => {
   toasts = []
   setToastHandler((message) => toasts.push(message))
   fetchMock = vi.fn((path: string) => {
-    if (path === '/api/ratings/undo/') return Promise.resolve(new Response(null, { status: 204 }))
-    return Promise.resolve(json({}))
+    return Promise.resolve(path === '/api/ratings/undo/' ? new Response(null, { status: 204 }) : json({}))
   })
   vi.stubGlobal('fetch', fetchMock)
   vi.spyOn(Date.prototype, 'toISOString').mockReturnValue(ratedAt)

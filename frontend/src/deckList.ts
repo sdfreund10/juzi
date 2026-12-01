@@ -7,10 +7,11 @@ export function decksMatchingName (
   query: string
 ): Category[] {
   const needle = query.trim().toLowerCase()
-  if (!needle) return categories
-  return categories.filter((category) =>
-    category.name.toLowerCase().includes(needle)
-  )
+  return needle
+    ? categories.filter((category) =>
+      category.name.toLowerCase().includes(needle)
+    )
+    : categories
 }
 
 export function recentlyPracticedDecks (
@@ -32,11 +33,12 @@ export function readPinnedDeckIds (): number[] {
   if (!raw) return []
   try {
     const parsed: unknown = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return []
-    return parsed.filter(
-      (value): value is number =>
-        typeof value === 'number' && Number.isInteger(value)
-    )
+    return Array.isArray(parsed)
+      ? parsed.filter(
+        (value): value is number =>
+          typeof value === 'number' && Number.isInteger(value)
+      )
+      : []
   } catch {
     return []
   }

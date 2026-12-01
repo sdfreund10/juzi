@@ -56,7 +56,7 @@ let host: HTMLDivElement
 let fetchMock: ReturnType<typeof vi.fn>
 
 function json (body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status })
+  return Response.json(body, { status })
 }
 
 beforeEach(() => {
@@ -210,10 +210,7 @@ it('skips the completion post when the last rating fails', async () => {
 it('skips the score increase when the completion request fails', async () => {
   await mount([cards[0]!])
   fetchMock.mockImplementation((path: string) => {
-    if (path === '/api/learner-score/completions/') {
-      return Promise.resolve(json({}, 500))
-    }
-    return Promise.resolve(json({}))
+    return Promise.resolve(path === '/api/learner-score/completions/' ? json({}, 500) : json({}))
   })
 
   await gradeEasy()

@@ -43,12 +43,12 @@ export function AuthProvider ({ children }: { children: ComponentChildren }) {
   )
 
   useEffect(() => {
-    let cancelled = false
+    let isCancelled = false
 
     async function loadSession () {
       try {
         const me = await fetchMe()
-        if (cancelled) return
+        if (isCancelled) return
         if (me.authenticated) {
           syncOfflineUser({
             email: me.email,
@@ -61,14 +61,14 @@ export function AuthProvider ({ children }: { children: ComponentChildren }) {
         }
         setOffline(false)
         setConnectionLost(false)
-      } catch (err) {
-        if (cancelled) return
-        if (err instanceof ApiError && err.status === 401) {
+      } catch (error) {
+        if (isCancelled) return
+        if (error instanceof ApiError && error.status === 401) {
           setUserState(null)
           return
         }
         const healthy = await checkHealth()
-        if (cancelled) return
+        if (isCancelled) return
         if (!healthy) {
           const cached = readOfflineUser()
           setHasOfflineCache(cached !== null)
@@ -77,16 +77,16 @@ export function AuthProvider ({ children }: { children: ComponentChildren }) {
           setUserState(cached ? userFromCache(cached) : null)
           return
         }
-        setBootError(err instanceof Error ? err.message : 'Failed to reach API')
+        setBootError(error instanceof Error ? error.message : 'Failed to reach API')
         setUserState(null)
       } finally {
-        if (!cancelled) setReady(true)
+        if (!isCancelled) setReady(true)
       }
     }
 
     loadSession().catch(() => {})
     return () => {
-      cancelled = true
+      isCancelled = true
     }
   }, [])
 
@@ -139,8 +139,8 @@ export function AuthProvider ({ children }: { children: ComponentChildren }) {
       setConnectionLost(false)
       setBootError(null)
       return true
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
         setUserState(null)
         setOffline(false)
         setConnectionLost(false)

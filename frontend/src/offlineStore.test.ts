@@ -254,8 +254,8 @@ describe('cacheOfflineDeck', () => {
       if (key === OFFLINE_DECKS_KEY) {
         attempts += 1
         if (attempts === 1) {
-          const err = new DOMException('quota', 'QuotaExceededError')
-          throw err
+          const error = new DOMException('quota', 'QuotaExceededError')
+          throw error
         }
       }
       return originalSetItem(key, value)
