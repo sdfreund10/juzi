@@ -32,9 +32,11 @@ and `AGENTS.md` unchanged.
 
 ## Workflow
 
-1. **Scan all of `AGENTS.md`** for syntax bans that are not yet enforced. Prefer
-   a recently added or strengthened bullet when several candidates exist; older
-   unenforced guidance is still eligible so coverage grows over time.
+1. **Scan `AGENTS.md` Project guidance (especially Code)** for syntax bans that
+   are not yet enforced. Skip Principles, Non-negotiables, Autonomy, and reply
+   guidance. Prefer a recently added or strengthened bullet when several
+   candidates exist; older unenforced guidance is still eligible so coverage
+   grows over time.
 2. **Pick one** clearest candidate. Prefer a concrete forbidden import or call.
 3. **Search** for an existing check:
    - Python: `JUZ` codes in `styleguide/`, and WPS/`TID` coverage already in
