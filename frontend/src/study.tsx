@@ -37,6 +37,10 @@ const FLAG_REASONS: { value: FlagReason, label: string }[] = [
   { value: 'other', label: 'Other' }
 ]
 
+function focusFlagModal (node: HTMLDivElement | null) {
+  node?.focus()
+}
+
 type StudyProperties = {
   categoryId: number
   difficulties: Difficulty[]
@@ -336,12 +340,23 @@ function StudySessionView ({
                       {confirmFlag
                         ? (
                             <div
+                              ref={focusFlagModal}
                               class='study-flag-confirm study-flag-enter'
                               role='dialog'
                               aria-modal='true'
                               aria-labelledby='flag-confirm-copy'
+                              tabIndex={-1}
+                              onClick={() => setConfirmFlag(false)}
+                              onKeyDown={(event) => {
+                                if (event.key === 'Escape') {
+                                  setConfirmFlag(false)
+                                }
+                              }}
                             >
-                              <div class='study-flag-confirm-panel'>
+                              <div
+                                class='study-flag-confirm-panel'
+                                onClick={(event) => event.stopPropagation()}
+                              >
                                 <p id='flag-confirm-copy'>What's wrong with this card?</p>
                                 <div class='study-flag-confirm-actions'>
                                   {FLAG_REASONS.map(({ value, label }) => (
