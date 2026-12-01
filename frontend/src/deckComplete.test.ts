@@ -43,3 +43,13 @@ it('shows no increase UI when scoreIncrease is null', async () => {
   expect(host.querySelector('.learner-score-increase')).toBeNull()
   expect(host.textContent).toContain('Deck complete')
 })
+
+it('keeps the back button mounted when the score arrives later', async () => {
+  await act(() => render(h(DeckComplete, { scoreIncrease: null }), host))
+  const back = host.querySelector('.cta')
+  expect(back?.textContent).toBe('Back to decks')
+
+  await act(() => render(h(DeckComplete, { scoreIncrease: 4 }), host))
+  expect(host.querySelector('.cta')).toBe(back)
+  expect(host.querySelector('.learner-score-increase-delta')?.textContent).toBe('+4')
+})

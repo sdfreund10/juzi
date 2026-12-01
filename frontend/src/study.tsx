@@ -18,7 +18,7 @@ import {
 } from './offlinePrefetch'
 import { cacheOfflineDeck, findOfflineDeck } from './offlineStore'
 import { RedirectHome } from './redirectHome'
-import { navigate } from './routes'
+import { DIFFICULTY_ORDER, navigate } from './routes'
 import {
   cardPrompt,
   cardReveal,
@@ -264,10 +264,7 @@ function StudySessionView ({
       {isDone
         ? (
             <div key='deck-complete' class='study-body study-card-enter'>
-              <DeckComplete
-                key={scoreIncrease ?? 'none'}
-                scoreIncrease={scoreIncrease}
-              />
+              <DeckComplete scoreIncrease={scoreIncrease} />
             </div>
           )
         : (
@@ -438,12 +435,16 @@ export function Study ({ categoryId, difficulties }: StudyProperties) {
   useEffect(() => {
     if (!ready || missing || categoryError || offline) return
 
+    const selected = new Set(difficultyKey.split(',').filter(Boolean))
+    const buildDifficulties = DIFFICULTY_ORDER.filter((id) => selected.has(id))
     let isCancelled = false
 
     async function build () {
       beginLearnerSessionBuild()
       try {
-        const next = await withSessionTiming(() => createSession(categoryId, difficulties))
+        const next = await withSessionTiming(() =>
+          createSession(categoryId, buildDifficulties)
+        )
         if (isCancelled) return
         if (next.cards.length === 0) {
           setOnline({
@@ -495,7 +496,7 @@ export function Study ({ categoryId, difficulties }: StudyProperties) {
     return () => {
       isCancelled = true
     }
-  }, [ready, missing, categoryError, categoryId, difficultyKey, offline, requestKey, difficulties])
+  }, [ready, missing, categoryError, categoryId, difficultyKey, offline, requestKey])
 
   if (missing || offlineMissing) {
     return <RedirectHome />
