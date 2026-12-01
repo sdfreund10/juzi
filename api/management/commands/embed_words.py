@@ -57,8 +57,7 @@ def _embed_pending(pending: list[Word]) -> int:
             )
         except EmbeddingFailed as exc:
             raise CommandError(
-                f"{exc} Embeddings saved before this batch were kept. "
-                "Rerun embed_words to resume."
+                f"{exc} Embeddings saved before this batch were kept. Rerun embed_words to resume."
             ) from exc
         store_embeddings(batch, vectors)
         saved += len(batch)
