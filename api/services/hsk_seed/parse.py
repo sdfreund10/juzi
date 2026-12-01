@@ -68,7 +68,8 @@ class _CardParse:
             level = row["hsk_level"]
         except KeyError as exc:
             raise CommandError(f"cards[{index}] missing/invalid fields: {exc}") from exc
-        if not isinstance(level, int):
+        # bool is a subclass of int; reject it so JSON true/false cannot pass.
+        if isinstance(level, bool) or not isinstance(level, int):
             raise CommandError(f"cards[{index}].hsk_level must be an integer from 1 to 7")
         if level < HSK_LEVEL_MIN or level > HSK_LEVEL_MAX:
             raise CommandError(f"cards[{index}].hsk_level must be an integer from 1 to 7")

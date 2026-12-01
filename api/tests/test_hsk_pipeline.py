@@ -6,9 +6,11 @@ from pathlib import Path
 
 import pytest
 from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.utils import timezone
 
 from api.models import Category, Word, WordCategory
+from api.services.hsk_seed.parse import parse_cards
 
 ROOT = Path(__file__).resolve().parents[2]
 BUILD_SCRIPT = ROOT / "scripts" / "build_card_data.py"
@@ -148,6 +150,22 @@ def test_build_card_data_cli_writes_cards_json(tmp_path: Path) -> None:
     assert rc == 0
     cards = json.loads(out.read_text(encoding="utf-8"))
     assert len(cards) == 7
+
+
+def test_parse_cards_rejects_boolean_hsk_level() -> None:
+    """bool is an int subclass; JSON true must not become level 1 / 'HSK True'."""
+    with pytest.raises(CommandError, match="hsk_level must be an integer"):
+        parse_cards(
+            [
+                {
+                    "hsk_level": True,
+                    "chinese": "愛",
+                    "simplified": "爱",
+                    "pinyin": "ài",
+                    "english_basic": "to love",
+                },
+            ],
+        )
 
 
 @pytest.mark.django_db
