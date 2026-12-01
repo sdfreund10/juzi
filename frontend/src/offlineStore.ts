@@ -81,8 +81,9 @@ export function categoriesAvailableOffline (): Category[] | null {
     const category = categoryFromDeck(entry)
     if (!byId.has(category.id)) byId.set(category.id, category)
   }
-  // Iterator#toArray needs a newer TS lib than ES2024; prefer-spread wins.
-  // eslint-disable-next-line unicorn/prefer-iterator-to-array -- see above
+  // prefer-iterator-to-array: wants Iterator#toArray() — our TS lib is ES2024
+  // and lacks toArray; keep the spread (also preferred by prefer-spread).
+  // eslint-disable-next-line unicorn/prefer-iterator-to-array
   return byId.size > 0 ? [...byId.values()] : null
 }
 

@@ -12,18 +12,20 @@ extend-exclude =
     styleguide,
 select = WPS,JUZ
 
-# Django admin/serializer callbacks and BaseCommand.handle use these names.
+# WPS110 (wrong variable name): Django admin/serializer callbacks use `obj` /
+# `value`, and BaseCommand entrypoints must be named `handle`.
 allowed-domain-names = obj, value, handle
 
-# Batch 0 policy (see lint CI rollout plan):
-# - Keep complexity/size WPS on api/ app code.
-# - Tests: long names, magic numbers, float compares, and string
-#   over-use are normal — ignore those codes only.
-# - Scripts: keep WPS421/WPS363 on; intentional print uses line noqa;
-#   SystemExit must be sys.exit.
-# Batch 5: Django settings module constants stay mutable dicts (WPS407).
+# per-file-ignores: code → plain meaning
+# WPS118 too-long name · WPS432 magic number · WPS459 float compare ·
+# WPS358 float zero · WPS226 string literal over-use · WPS407 mutable module
+# constant
 per-file-ignores =
+    # Tests: long test_* names, magic numbers, float compares, and repeated
+    # string fixtures are normal — keep only these codes ignored.
     api/tests/*: WPS118,WPS432,WPS459,WPS358,WPS226
+    # Settings: Django expects mutable dicts (DATABASES, LOGGING, …); freezing
+    # them breaks configuration.
     config/settings.py: WPS407
 
 [flake8:local-plugins]

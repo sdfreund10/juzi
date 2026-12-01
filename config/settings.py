@@ -100,6 +100,9 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
+#
+# WPS407 mutable module constant: ignored for this file in .flake8 — Django
+# settings (DATABASES, LOGGING, REST_FRAMEWORK, …) must stay mutable dicts.
 
 CONN_MAX_AGE_SECONDS = 600
 

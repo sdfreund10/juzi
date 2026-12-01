@@ -54,7 +54,8 @@ class WordAdmin(admin.ModelAdmin):
     search_fields = (CHINESE, "simplified", "pinyin", "english_basic")
     readonly_fields = ("reporter", "reason", "archived_at")
 
-    class Media:  # noqa: WPS431  # Django admin nested Media class
+    # WPS431 nested class: Django admin loads CSS via a nested Media class.
+    class Media:  # noqa: WPS431
         css = {"all": ("admin/css/card_review.css",)}
 
     fieldsets = (
@@ -104,7 +105,8 @@ class WordAdmin(admin.ModelAdmin):
     def has_delete_permission(self, request, obj=None):
         return False
 
-    # Stock Django ModelAdmin.render_change_form arity (request…obj).
+    # WPS211 too many arguments: Django's stock ModelAdmin.render_change_form
+    # signature requires these parameters; we cannot shrink the arity.
     def render_change_form(  # noqa: WPS211
         self,
         request,

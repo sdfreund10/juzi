@@ -19,15 +19,8 @@ function asWarnings (config) {
   return { ...config, rules }
 }
 
-// Lint policy (see lint CI rollout plan / Batch 5):
-// - unicorn/no-null off: AGENTS.md uses null vs [] for unloaded category lists.
-// - unicorn/filename-case off: repo stays camelCase; kebab renames are churn.
-// - unicorn/name-replacements off: unicorn wants *Reference; AGENTS.md +
-//   @eslint-react/naming-convention-ref-name require *Ref for useRef names.
-// - unicorn/prefer-await off: fire-and-forget saves/prefetch/SW/mount loads are
-//   product-chosen; awaiting would block UI or change control flow.
-// - @eslint-react Context/use: Preact 10 keeps Provider + useContext (no R19 use).
-// CI: npm run lint uses --max-warnings 0.
+// CI: npm run lint uses --max-warnings 0. Each `off` below names the rule in
+// plain language and why we leave it disabled.
 export default defineConfig([
   ...neostandard({ ts: true }),
   asWarnings(unicorn.configs.recommended),
@@ -35,24 +28,34 @@ export default defineConfig([
   asWarnings(eslintReact.configs.recommended),
   {
     rules: {
+      // no-null: ban `null` — AGENTS.md uses null vs [] for unloaded categories.
       'unicorn/no-null': 'off',
+      // filename-case: force kebab-case files — repo stays camelCase on purpose.
       'unicorn/filename-case': 'off',
+      // name-replacements: rename Ref→Reference — AGENTS.md + @eslint-react
+      // require useRef names to end in Ref.
       'unicorn/name-replacements': 'off',
+      // prefer-await: ban .then/.catch — fire-and-forget saves, prefetch, SW
+      // register, and mount loads are intentional; awaiting would block UI.
       'unicorn/prefer-await': 'off',
+      // no-context-provider: prefer <Context> over <Context.Provider> — Preact
+      // 10 still uses Provider (no React 19 Context-as-provider).
       '@eslint-react/no-context-provider': 'off',
+      // no-use-context: prefer `use()` over useContext — Preact 10 has no `use`.
       '@eslint-react/no-use-context': 'off'
     }
   },
   {
-    // Test fixtures mutate module-level host/latest; CSRF tests set document.cookie.
     files: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     rules: {
+      // no-top-level-assignment-in-function: assigning module `host`/`latest`
+      // from beforeEach is normal vitest fixture setup.
       'unicorn/no-top-level-assignment-in-function': 'off',
+      // no-document-cookie: ban document.cookie — CSRF tests must set csrftoken.
       'unicorn/no-document-cookie': 'off'
     }
   },
   {
-    // Intentional module counters / one-shot flags (prefetch, Sentry span, toast, nav).
     files: [
       'src/offlinePrefetch.ts',
       'src/monitoring.ts',
@@ -60,6 +63,8 @@ export default defineConfig([
       'src/routes.ts'
     ],
     rules: {
+      // no-top-level-assignment-in-function: module counters/flags (prefetch
+      // generation, Sentry span, toast handler, replace-nav bit) are intentional.
       'unicorn/no-top-level-assignment-in-function': 'off'
     }
   }
