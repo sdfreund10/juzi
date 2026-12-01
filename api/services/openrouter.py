@@ -68,7 +68,8 @@ def post_json(url: str, body: dict[str, Any], *, timeout: tuple[float, float]) -
         raise OpenRouterResponseInvalid("The OpenRouter response was not JSON.") from exc
 
 
-EXAMPLE_SENTENCE_PROPERTIES = {
+# JSON-schema fragment; kept as a plain dict for ``{**spec}`` copies.
+EXAMPLE_SENTENCE_PROPERTIES = {  # noqa: WPS407
     "traditional": {
         "type": "string",
         "description": "The example sentence in traditional Chinese.",

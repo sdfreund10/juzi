@@ -1,3 +1,5 @@
+from types import MappingProxyType
+
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 from django.contrib.auth.forms import (
@@ -14,12 +16,14 @@ from api.services.embeddings import EmbeddingFailed, refresh_word_embedding
 
 from .models import Category, Learner, LearnerScore, UserWord, Word, WordCategory
 
-VERDICT_LABELS = {
-    "no_clear_issue": "No clear issue",
-    "issues_found": "Issues found",
-    "remove": "Remove card",
-    "needs_human_review": "Needs human review",
-}
+VERDICT_LABELS = MappingProxyType(
+    {
+        "no_clear_issue": "No clear issue",
+        "issues_found": "Issues found",
+        "remove": "Remove card",
+        "needs_human_review": "Needs human review",
+    }
+)
 
 
 class FlagStatusFilter(admin.SimpleListFilter):

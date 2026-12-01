@@ -1,3 +1,5 @@
+from types import MappingProxyType
+
 from django.contrib.auth import authenticate, login, logout
 from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import status
@@ -9,7 +11,7 @@ from rest_framework.response import Response
 from api.models import Learner
 from api.serializers import LoginSerializer, ProficiencyLevelSerializer
 
-INVALID_CREDENTIALS = {"detail": "Invalid email or password."}
+INVALID_CREDENTIALS = MappingProxyType({"detail": "Invalid email or password."})
 
 
 def _proficiency_level_for(user) -> str | None:
