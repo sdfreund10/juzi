@@ -68,17 +68,20 @@ function LineText ({
   if (blockRole !== 'example' || line.kind !== 'chinese') {
     return line.text
   }
-  return highlightHeadword(line.text, headword).map((segment, index) =>
-    segment.focus
+  let offset = 0
+  return highlightHeadword(line.text, headword).map((segment) => {
+    const key = `${offset}:${segment.text}`
+    offset += segment.text.length
+    return segment.focus
       ? (
-          <span key={`${index}-${segment.text}`} class='example-focus'>
+          <span key={key} class='example-focus'>
             {segment.text}
           </span>
         )
       : (
-          <span key={`${index}-${segment.text}`}>{segment.text}</span>
+          <span key={key}>{segment.text}</span>
         )
-  )
+  })
 }
 
 function DisplayBlocks ({
@@ -135,10 +138,9 @@ function StudySessionView ({
   offline: boolean
 }) {
   const [revealed, setRevealed] = useState(false)
-  const { queue, progress, canUndo, undoing, scoreIncrease, grade, undo } = useGrading(
+  const { queue, progress, canUndo, undoing, scoreIncrease, grade, didUndo } = useGrading(
     session.cards,
-    !offline,
-    { difficulties: session.difficulties }
+    { shouldPersist: !offline, difficulties: session.difficulties }
   )
 
   const bodyRef = useRef<HTMLDivElement>(null)
@@ -160,16 +162,16 @@ function StudySessionView ({
     if (bodyRef.current) bodyRef.current.scrollTop = 0
   }, [card, revealed])
 
-  function onGrade (hard: boolean) {
+  function onGrade (isHard: boolean) {
     if (!card || !revealed || undoing) return
-    grade(card, hard)
+    grade(card, isHard)
     setRevealed(false)
     setConfirmFlag(false)
   }
 
   async function onUndo () {
     setConfirmFlag(false)
-    if (await undo()) {
+    if (await didUndo()) {
       setRevealed(true)
     }
   }

@@ -28,8 +28,13 @@ function progressAfterHard (progress: CardProgress, lastPracticedAt: string): Ca
 
 export function useGrading (
   cards: StudyCard[],
-  persist = true,
-  deckMetadata: { difficulties: Difficulty[] }
+  {
+    shouldPersist = true,
+    difficulties
+  }: {
+    shouldPersist?: boolean
+    difficulties: Difficulty[]
+  }
 ) {
   type RatingCheckpoint = {
     queue: StudyCard[]
@@ -49,24 +54,24 @@ export function useGrading (
   const pendingSaveRef = useRef<Promise<void>>(Promise.resolve())
   const completionClientId = useMemo(() => crypto.randomUUID(), [])
 
-  function grade (card: StudyCard, hard: boolean) {
+  function grade (card: StudyCard, isHard: boolean) {
     if (undoInFlightRef.current) return
 
     const lastPracticedAt = new Date().toISOString()
 
-    const savedRating = persist
+    const savedRating = shouldPersist
       ? pendingSaveRef.current.then(() =>
-        rateCard(card.word_id, hard ? 'hard' : 'easy', lastPracticedAt)
+        rateCard(card.word_id, isHard ? 'hard' : 'easy', lastPracticedAt)
       )
       : Promise.resolve()
-    if (persist) {
+    if (shouldPersist) {
       // Keep saves ordered without making the learner wait before the next card.
       pendingSaveRef.current = savedRating.catch(() => {
         setCheckpoint((current) => current?.savedRating === savedRating ? null : current)
       })
     }
 
-    const nextQueue = hard
+    const nextQueue = isHard
       ? gradeHard([
         {
           ...card,
@@ -78,15 +83,15 @@ export function useGrading (
 
     setCheckpoint({ queue, progress, card, lastPracticedAt, savedRating })
     setProgress((current) =>
-      hard ? recordHard(current, card.word_id) : recordEasy(current, card.word_id)
+      isHard ? recordHard(current, card.word_id) : recordEasy(current, card.word_id)
     )
     setQueue(nextQueue)
 
-    if (persist && nextQueue.length === 0) {
+    if (shouldPersist && nextQueue.length === 0) {
       savedRating
         .then(() =>
           recordDeckCompletion({
-            difficulties: deckMetadata.difficulties,
+            difficulties,
             clientId: completionClientId
           })
         )
@@ -99,13 +104,13 @@ export function useGrading (
     }
   }
 
-  async function undo (): Promise<boolean> {
+  async function didUndo (): Promise<boolean> {
     if (!checkpoint || undoInFlightRef.current) return false
 
     undoInFlightRef.current = true
     setUndoing(true)
     try {
-      if (persist) {
+      if (shouldPersist) {
         try {
           // Wait for the rating to be saved before attempting to undo.
           await checkpoint.savedRating
@@ -142,6 +147,6 @@ export function useGrading (
     undoing,
     scoreIncrease,
     grade,
-    undo
+    didUndo
   }
 }

@@ -78,11 +78,9 @@ export function useCategories (): {
     }
   }
 
-  if (online?.email !== user.email) {
-    return { categories: null, error: null }
-  }
-
-  return { categories: online.categories, error: online.error }
+  return online?.email === user.email
+    ? { categories: online.categories, error: online.error }
+    : { categories: null, error: null }
 }
 
 export function useCategory (categoryId: number): {

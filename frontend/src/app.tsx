@@ -8,7 +8,7 @@ import { Decks } from './decks'
 import { DifficultyStep } from './difficulty'
 import { Install } from './install'
 import { Login } from './login'
-import { consumePendingReplaceNavigation, navigate, type Route } from './routes'
+import { didConsumePendingReplaceNavigation, navigate, type Route } from './routes'
 import { SessionFooter } from './sessionFooter'
 import { ProficiencyStep } from './proficiency'
 import {
@@ -40,7 +40,7 @@ function RoutedScreen ({ route }: { route: Route }) {
   const key = routeKey(route)
 
   if (previousKeyRef.current !== key) {
-    const skipStack = consumePendingReplaceNavigation()
+    const skipStack = didConsumePendingReplaceNavigation()
     const from = previousRouteRef.current
     if (skipStack) {
       motionRef.current = 'none'

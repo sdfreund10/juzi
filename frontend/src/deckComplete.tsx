@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks'
 import { navigate } from './routes'
 
-function prefersReducedMotion (): boolean {
+function doesPreferReducedMotion (): boolean {
   return (
     typeof window !== 'undefined' &&
     globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -10,7 +10,7 @@ function prefersReducedMotion (): boolean {
 
 function ScoreIncrease ({ points }: { points: number }) {
   const floored = Math.floor(points)
-  const [showMeta, setShowMeta] = useState(() => prefersReducedMotion())
+  const [showMeta, setShowMeta] = useState(() => doesPreferReducedMotion())
 
   return (
     <div
@@ -19,7 +19,7 @@ function ScoreIncrease ({ points }: { points: number }) {
       aria-label={`Learner score increased by ${floored}`}
     >
       <p
-        class={`learner-score-increase-delta${prefersReducedMotion() ? ' instant' : ''}`}
+        class={`learner-score-increase-delta${doesPreferReducedMotion() ? ' instant' : ''}`}
         onAnimationEnd={() => setShowMeta(true)}
       >
         +{floored}

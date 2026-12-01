@@ -29,7 +29,7 @@ vi.mock('./auth', () => ({
     setUser: () => {},
     clearUser: () => {},
     enterOffline: () => {},
-    retryConnection: async () => true
+    didRestoreConnection: async () => true
   })
 }))
 

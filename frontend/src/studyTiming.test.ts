@@ -21,7 +21,7 @@ vi.mock('./auth', () => ({
     setUser: () => {},
     clearUser: () => {},
     enterOffline: () => {},
-    retryConnection: async () => true
+    didRestoreConnection: async () => true
   })
 }))
 
@@ -66,8 +66,8 @@ it('does not record session timing while offline', async () => {
 })
 
 it('finishes only after the first card is committed to the DOM', async () => {
-  let resolveResponse!: (response: Response) => void
-  vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => { resolveResponse = resolve })))
+  const { promise, resolve: resolveResponse } = Promise.withResolvers<Response>()
+  vi.stubGlobal('fetch', vi.fn(() => promise))
   await act(() => render(h(Study, { categoryId: 1, difficulties: ['novice'] }), host))
   expect(transactions).toHaveLength(0)
   await act(async () => {

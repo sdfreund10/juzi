@@ -10,7 +10,7 @@ const catalog = vi.hoisted(() => ({ categories: [] as Category[] }))
 vi.mock('./auth', () => ({
   useAuth: () => ({
     offline: auth.offline,
-    retryConnection: async () => false
+    didRestoreConnection: async () => false
   })
 }))
 

@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { useAuth } from './auth'
 
 export function ConnectionOverlay () {
-  const { hasOfflineCache, enterOffline, retryConnection } = useAuth()
+  const { hasOfflineCache, enterOffline, didRestoreConnection } = useAuth()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [retrying, setRetrying] = useState(false)
 
@@ -25,7 +25,7 @@ export function ConnectionOverlay () {
   async function onRetry () {
     setRetrying(true)
     try {
-      await retryConnection()
+      await didRestoreConnection()
     } finally {
       setRetrying(false)
     }

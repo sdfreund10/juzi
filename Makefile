@@ -1,4 +1,4 @@
-.PHONY: makemigrations migrate showmigrations seed-hsk seed-users embed-words
+.PHONY: makemigrations migrate showmigrations seed-hsk seed-users embed-words lint
 
 makemigrations:
 	uv run python manage.py makemigrations
@@ -17,3 +17,9 @@ embed-words:
 
 seed-users:
 	uv run python manage.py seed_users
+
+lint:
+	uv run ruff check .
+	uv run ruff format --check .
+	uv run flake8 . --select=WPS,JUZ
+	npm --prefix frontend run lint

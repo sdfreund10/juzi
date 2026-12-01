@@ -25,7 +25,7 @@ type DifficultyProperties = {
   categoryId: number
 }
 
-function sameDifficulties (
+function areSameDifficulties (
   selected: Set<Difficulty>,
   allowed: Set<Difficulty>
 ): boolean {
@@ -135,7 +135,7 @@ function DifficultyChooser ({
           class='cta'
           disabled={
             selected.size === 0 ||
-            (allowed !== null && !sameDifficulties(selected, allowed))
+            (allowed !== null && !areSameDifficulties(selected, allowed))
           }
           onClick={submit}
         >

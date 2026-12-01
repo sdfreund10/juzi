@@ -44,13 +44,9 @@ export function useLearnerScore (): {
     }
   }, [user, offline])
 
-  if (!user || offline) {
-    return { snapshot: null }
+  return {
+    snapshot: !user || offline || online?.email !== user.email
+      ? null
+      : online.snapshot
   }
-
-  if (online?.email !== user.email) {
-    return { snapshot: null }
-  }
-
-  return { snapshot: online.snapshot }
 }

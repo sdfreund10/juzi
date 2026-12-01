@@ -20,7 +20,7 @@ vi.mock('./auth', () => ({
     setUser: () => {},
     clearUser: () => {},
     enterOffline: () => {},
-    retryConnection: async () => true
+    didRestoreConnection: async () => true
   })
 }))
 
@@ -52,9 +52,7 @@ function json (body: unknown, status = 200) {
 }
 
 function deferredResponse () {
-  let resolve!: (response: Response) => void
-  const promise = new Promise<Response>((_resolve) => { resolve = _resolve })
-  return { promise, resolve }
+  return Promise.withResolvers<Response>()
 }
 
 beforeEach(() => {

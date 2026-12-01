@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   ApiError,
   apiRequest,
-  checkHealth,
+  isHealthy,
   fetchLearnerScore,
   flagWord,
   login,
@@ -283,14 +283,14 @@ describe('fetchLearnerScore', () => {
   })
 })
 
-describe('checkHealth', () => {
+describe('isHealthy', () => {
   it('returns true when /api/health/ is ok', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       jsonResponse(200, { status: 'ok', service: 'juzi', database: 'connected' })
     )
     vi.stubGlobal('fetch', fetchMock)
 
-    await expect(checkHealth()).resolves.toBe(true)
+    await expect(isHealthy()).resolves.toBe(true)
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/health/',
       expect.objectContaining({ headers: { Accept: 'application/json' } })
@@ -304,9 +304,9 @@ describe('checkHealth', () => {
         jsonResponse(500, { status: 'error', service: 'juzi', database: 'disconnected' })
       )
     )
-    await expect(checkHealth()).resolves.toBe(false)
+    await expect(isHealthy()).resolves.toBe(false)
 
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
-    await expect(checkHealth()).resolves.toBe(false)
+    await expect(isHealthy()).resolves.toBe(false)
   })
 })

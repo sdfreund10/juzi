@@ -80,7 +80,7 @@ export function pathFor (route: Route): string {
 
 let isPendingReplaceNavigation = false
 
-export function consumePendingReplaceNavigation (): boolean {
+export function didConsumePendingReplaceNavigation (): boolean {
   const value = isPendingReplaceNavigation
   isPendingReplaceNavigation = false
   return value
