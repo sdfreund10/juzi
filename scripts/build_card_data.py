@@ -11,9 +11,18 @@ import json
 import sys
 from pathlib import Path
 
-from card_build.cards import LEVELS, build_cards
+SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
 
-ROOT = Path(__file__).resolve().parents[1]
+from card_build.cards import (  # noqa: E402
+    LEVELS,
+    build_cards,
+    build_cards_from_entries,
+)
+from card_build.meanings import choose_english_basic, useful_meanings  # noqa: E402
+
+ROOT = SCRIPTS_DIR.parent
 DEFAULT_RAW = ROOT / "data" / "hsk" / "raw"
 DEFAULT_OUT = ROOT / "data" / "hsk" / "cards.json"
 
