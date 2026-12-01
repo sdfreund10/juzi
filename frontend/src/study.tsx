@@ -17,7 +17,8 @@ import {
   endLearnerSessionBuild
 } from './offlinePrefetch'
 import { cacheOfflineDeck, findOfflineDeck } from './offlineStore'
-import { navigate } from './routes'
+import { RedirectHome } from './redirectHome'
+import { DIFFICULTY_ORDER, navigate } from './routes'
 import {
   cardPrompt,
   cardReveal,
@@ -134,8 +135,6 @@ function StudySessionView ({
   offline: boolean
 }) {
   const [revealed, setRevealed] = useState(false)
-  const [flagged, setFlagged] = useState(false)
-  const [confirmFlag, setConfirmFlag] = useState(false)
   const { queue, progress, canUndo, undoing, scoreIncrease, grade, undo } = useGrading(
     session.cards,
     !offline,
@@ -146,15 +145,20 @@ function StudySessionView ({
 
   const card = queue[0]
   const isDone = !card
+  const wordId = card?.word_id ?? null
+  const [flagWordId, setFlagWordId] = useState(wordId)
+  const [flagged, setFlagged] = useState(false)
+  const [confirmFlag, setConfirmFlag] = useState(false)
+
+  if (wordId !== flagWordId) {
+    setFlagWordId(wordId)
+    setFlagged(false)
+    setConfirmFlag(false)
+  }
 
   useLayoutEffect(() => {
     if (bodyRef.current) bodyRef.current.scrollTop = 0
   }, [card, revealed])
-
-  useEffect(() => {
-    setFlagged(false)
-    setConfirmFlag(false)
-  }, [card?.word_id])
 
   function onGrade (hard: boolean) {
     if (!card || !revealed || undoing) return
@@ -177,9 +181,9 @@ function StudySessionView ({
 
   function onConfirmFlag (reason: FlagReason) {
     if (offline || !card || flagged || undoing) return
-    const wordId = card.word_id
+    const flaggedWordId = card.word_id
     setConfirmFlag(false)
-    flagWord(wordId, reason)
+    flagWord(flaggedWordId, reason)
       .then(() => setFlagged(true))
       .catch(() => {
         // flagWord shows the failure toast.
@@ -368,18 +372,58 @@ function StudySessionView ({
   )
 }
 
+type OnlineStudy = {
+  requestKey: string
+  session: StudySession | null
+  error: string | null
+  empty: boolean
+}
+
 export function Study ({ categoryId, difficulties }: StudyProperties) {
   const { offline } = useAuth()
   const { category, ready, missing, error: categoryError } = useCategory(categoryId)
-  const [session, setSession] = useState<StudySession | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [empty, setEmpty] = useState(false)
+  const difficultyKey = difficulties.join(',')
+  const requestKey = [
+    String(ready),
+    String(missing),
+    categoryError ?? '',
+    String(categoryId),
+    difficultyKey,
+    String(offline)
+  ].join('|')
+
+  const [online, setOnline] = useState<OnlineStudy>({
+    requestKey,
+    session: null,
+    error: null,
+    empty: false
+  })
+
+  if (online.requestKey !== requestKey) {
+    setOnline({
+      requestKey,
+      session: null,
+      error: null,
+      empty: false
+    })
+  }
+
+  const offlineEntry =
+    offline && ready && !missing && !categoryError
+      ? findOfflineDeck(categoryId, difficulties)
+      : null
+  const session = offline
+    ? (offlineEntry?.session ?? null)
+    : (online.requestKey === requestKey ? online.session : null)
+  const error = offline || online.requestKey !== requestKey ? null : online.error
+  const empty = offline || online.requestKey !== requestKey ? false : online.empty
+  const offlineMissing = offline && ready && !missing && !categoryError && offlineEntry === null
 
   useLayoutEffect(() => {
     if (offline) return
     startSessionTiming()
     return () => finishSessionTiming('cancelled')
-  }, [offline, categoryId, difficulties.join(',')])
+  }, [offline, categoryId, difficultyKey])
 
   useLayoutEffect(() => {
     if (offline) return
@@ -388,43 +432,36 @@ export function Study ({ categoryId, difficulties }: StudyProperties) {
     else if (error || categoryError || missing) finishSessionTiming('failed')
   }, [offline, session, empty, error, categoryError, missing])
 
-  const difficultyKey = difficulties.join(',')
-
   useEffect(() => {
-    if (missing) {
-      navigate({ name: 'home' }, { replace: true })
-    }
-  }, [missing])
+    if (!ready || missing || categoryError || offline) return
 
-  useEffect(() => {
-    if (!ready || missing || categoryError) return
-
+    const selected = new Set(difficultyKey.split(',').filter(Boolean))
+    const buildDifficulties = DIFFICULTY_ORDER.filter((id) => selected.has(id))
     let isCancelled = false
-    setSession(null)
-    setError(null)
-    setEmpty(false)
-
-    if (offline) {
-      const cached = findOfflineDeck(categoryId, difficulties)
-      if (!cached) {
-        navigate({ name: 'home' }, { replace: true })
-        return
-      }
-      setSession(cached.session)
-      return
-    }
 
     async function build () {
       beginLearnerSessionBuild()
       try {
-        const next = await withSessionTiming(() => createSession(categoryId, difficulties))
+        const next = await withSessionTiming(() =>
+          createSession(categoryId, buildDifficulties)
+        )
         if (isCancelled) return
         if (next.cards.length === 0) {
-          setEmpty(true)
+          setOnline({
+            requestKey,
+            session: null,
+            error: null,
+            empty: true
+          })
           return
         }
         cacheOfflineDeck(next, 'studied')
-        setSession(next)
+        setOnline({
+          requestKey,
+          session: next,
+          error: null,
+          empty: false
+        })
       } catch (error_) {
         if (isCancelled) return
         if (
@@ -432,14 +469,24 @@ export function Study ({ categoryId, difficulties }: StudyProperties) {
           error_.status === 400 &&
           /no cards/i.test(error_.message)
         ) {
-          setEmpty(true)
+          setOnline({
+            requestKey,
+            session: null,
+            error: null,
+            empty: true
+          })
           return
         }
         const message =
           error_ instanceof ApiError && error_.message
             ? error_.message
             : 'Could not build deck. Try again.'
-        setError(message)
+        setOnline({
+          requestKey,
+          session: null,
+          error: message,
+          empty: false
+        })
       } finally {
         endLearnerSessionBuild()
       }
@@ -449,7 +496,11 @@ export function Study ({ categoryId, difficulties }: StudyProperties) {
     return () => {
       isCancelled = true
     }
-  }, [ready, missing, categoryError, categoryId, difficultyKey, offline])
+  }, [ready, missing, categoryError, categoryId, difficultyKey, offline, requestKey])
+
+  if (missing || offlineMissing) {
+    return <RedirectHome />
+  }
 
   if (categoryError) {
     return (
