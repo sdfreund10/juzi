@@ -12,8 +12,6 @@ temporary decisions.
 
 ## Code
 
-- unicorn/name-replacements wants `*Reference` for refs; `@eslint-react/naming-convention-ref-name` wants `*Ref`. Prefer `*Ref` and leave the unicorn warnings (or disable that replacement later). (2026-11-30)
-
 ## Tests
 
 ## Product
