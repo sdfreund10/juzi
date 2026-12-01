@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks'
+import { useState } from 'preact/hooks'
 import { navigate } from './routes'
 
 function prefersReducedMotion (): boolean {
@@ -12,14 +12,6 @@ export function DeckComplete ({ scoreIncrease }: { scoreIncrease: number | null 
   const isShowIncrease = scoreIncrease != null && scoreIncrease > 0
   const floored = isShowIncrease ? Math.floor(scoreIncrease) : 0
   const [showMeta, setShowMeta] = useState(() => !isShowIncrease || prefersReducedMotion())
-
-  useEffect(() => {
-    if (!isShowIncrease || prefersReducedMotion()) {
-      setShowMeta(true)
-      return
-    }
-    setShowMeta(false)
-  }, [isShowIncrease])
 
   return (
     <section class='caught-up deck-complete'>

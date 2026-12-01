@@ -1,9 +1,10 @@
 import { startSessionTiming } from './monitoring'
-import { useEffect, useState } from 'preact/hooks'
-import type { Difficulty } from './api'
+import { useState } from 'preact/hooks'
+import type { Category, Difficulty } from './api'
 import { useAuth } from './auth'
 import { Brand } from './brand'
 import { findOfflineDeck } from './offlineStore'
+import { RedirectHome } from './redirectHome'
 import { navigate } from './routes'
 import { useCategory } from './useCategories'
 
@@ -35,60 +36,20 @@ function sameDifficulties (
   return true
 }
 
-export function DifficultyStep ({ categoryId }: DifficultyProperties) {
-  const { offline } = useAuth()
-  const { category, ready, missing, error } = useCategory(categoryId)
-  const cached = offline ? findOfflineDeck(categoryId) : null
-  const allowed = cached ? new Set<Difficulty>(cached.difficulties) : null
-  const [selected, setSelected] = useState<Set<Difficulty>>(() => new Set())
-
-  useEffect(() => {
-    if (missing) {
-      navigate({ name: 'home' }, { replace: true })
-    }
-  }, [missing])
-
-  useEffect(() => {
-    if (!offline) return
-    const entry = findOfflineDeck(categoryId)
-    if (!entry) {
-      navigate({ name: 'home' }, { replace: true })
-      return
-    }
-    setSelected(new Set(entry.difficulties))
-  }, [offline, categoryId])
-
-  if (error) {
-    return (
-      <>
-        <Brand />
-        <div class='title-bar'>
-          <h1 class='title'>Difficulty</h1>
-          <button
-            type='button'
-            class='text-btn'
-            onClick={() => navigate({ name: 'home' })}
-          >
-            Back
-          </button>
-        </div>
-        <p class='error' role='alert' aria-live='polite'>
-          {error}
-        </p>
-      </>
-    )
-  }
-
-  if (!ready || !category) {
-    return (
-      <>
-        <Brand />
-        <p class='building-status'>Loading…</p>
-      </>
-    )
-  }
-
-  const selectedCategory = category
+function DifficultyChooser ({
+  category,
+  offline,
+  allowed,
+  initialSelected
+}: {
+  category: Category
+  offline: boolean
+  allowed: Set<Difficulty> | null
+  initialSelected: Difficulty[]
+}) {
+  const [selected, setSelected] = useState<Set<Difficulty>>(
+    () => new Set(initialSelected)
+  )
 
   function toggle (id: Difficulty) {
     if (allowed && !allowed.has(id)) return
@@ -116,7 +77,7 @@ export function DifficultyStep ({ categoryId }: DifficultyProperties) {
     if (!offline) startSessionTiming()
     navigate({
       name: 'session',
-      categoryId: selectedCategory.id,
+      categoryId: category.id,
       difficulties: OPTIONS.map((opt) => opt.id).filter((id) => selected.has(id))
     })
   }
@@ -134,12 +95,12 @@ export function DifficultyStep ({ categoryId }: DifficultyProperties) {
           Back
         </button>
       </div>
-      <p class='subtitle'>{selectedCategory.name}</p>
+      <p class='subtitle'>{category.name}</p>
 
       <section class='difficulty-grid' aria-label='Difficulty levels'>
         {OPTIONS.map((opt) => {
           const isSelected = selected.has(opt.id)
-          const count = selectedCategory[opt.countKey]
+          const count = category[opt.countKey]
           const enabled = allowed === null || allowed.has(opt.id)
           return (
             <button
@@ -184,5 +145,60 @@ export function DifficultyStep ({ categoryId }: DifficultyProperties) {
         </button>
       </div>
     </>
+  )
+}
+
+export function DifficultyStep ({ categoryId }: DifficultyProperties) {
+  const { offline } = useAuth()
+  const { category, ready, missing, error } = useCategory(categoryId)
+  const cached = offline ? findOfflineDeck(categoryId) : null
+  const offlineMissing = offline && cached === null
+
+  if (missing || offlineMissing) {
+    return <RedirectHome />
+  }
+
+  if (error) {
+    return (
+      <>
+        <Brand />
+        <div class='title-bar'>
+          <h1 class='title'>Difficulty</h1>
+          <button
+            type='button'
+            class='text-btn'
+            onClick={() => navigate({ name: 'home' })}
+          >
+            Back
+          </button>
+        </div>
+        <p class='error' role='alert' aria-live='polite'>
+          {error}
+        </p>
+      </>
+    )
+  }
+
+  if (!ready || !category) {
+    return (
+      <>
+        <Brand />
+        <p class='building-status'>Loading…</p>
+      </>
+    )
+  }
+
+  const seedKey = cached
+    ? `offline:${categoryId}:${cached.difficulties.join(',')}`
+    : `online:${categoryId}`
+
+  return (
+    <DifficultyChooser
+      key={seedKey}
+      category={category}
+      offline={offline}
+      allowed={cached ? new Set(cached.difficulties) : null}
+      initialSelected={cached ? cached.difficulties : []}
+    />
   )
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import { ApiError, fetchCategories, type Category } from './api'
 import { useAuth } from './auth'
 import { startOfflinePrefetch, stopOfflinePrefetch } from './offlinePrefetch'
@@ -8,29 +8,31 @@ import {
   writeOfflineCategories
 } from './offlineStore'
 
+type OnlineCategories = {
+  email: string
+  categories: Category[] | null
+  error: string | null
+}
+
 export function useCategories (): {
   categories: Category[] | null
   error: string | null
 } {
   const { user, offline, clearUser } = useAuth()
-  const [categories, setCategories] = useState<Category[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [online, setOnline] = useState<OnlineCategories | null>(null)
+  const clearUserRef = useRef(clearUser)
+  clearUserRef.current = clearUser
 
   useEffect(() => {
     if (!user) {
-      setCategories(null)
-      setError(null)
       stopOfflinePrefetch()
       return
     }
 
-    if (offline) {
-      const rows = categoriesAvailableOffline()
-      setCategories(rows)
-      setError(rows ? null : 'No decks saved for offline study.')
-      return
-    }
+    if (offline) return
 
+    const email = user.email
+    const proficiencyLevel = user.proficiency_level
     let isCancelled = false
 
     async function load () {
@@ -38,23 +40,24 @@ export function useCategories (): {
         const rows = await fetchCategories()
         if (isCancelled) return
         writeOfflineCategories(rows)
-        setCategories(rows)
-        setError(null)
-        startOfflinePrefetch(rows, user!.proficiency_level)
+        setOnline({ email, categories: rows, error: null })
+        startOfflinePrefetch(rows, proficiencyLevel)
       } catch (error_) {
         if (isCancelled) return
         if (error_ instanceof ApiError && error_.status === 401) {
-          clearUser()
+          clearUserRef.current()
           return
         }
         const cached = readOfflineCategories()
         if (cached) {
-          setCategories(cached)
-          setError(null)
+          setOnline({ email, categories: cached, error: null })
           return
         }
-        setError('Could not load decks. Try again.')
-        setCategories(null)
+        setOnline({
+          email,
+          categories: null,
+          error: 'Could not load decks. Try again.'
+        })
       }
     }
 
@@ -64,7 +67,23 @@ export function useCategories (): {
     }
   }, [user, offline])
 
-  return { categories, error }
+  if (!user) {
+    return { categories: null, error: null }
+  }
+
+  if (offline) {
+    const rows = categoriesAvailableOffline()
+    return {
+      categories: rows,
+      error: rows ? null : 'No decks saved for offline study.'
+    }
+  }
+
+  if (online?.email !== user.email) {
+    return { categories: null, error: null }
+  }
+
+  return { categories: online.categories, error: online.error }
 }
 
 export function useCategory (categoryId: number): {
