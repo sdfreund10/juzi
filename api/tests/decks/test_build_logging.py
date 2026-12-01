@@ -78,7 +78,7 @@ def test_a_failed_step_logs_its_duration_and_later_steps_do_not_run(
     with (
         caplog.at_level(logging.INFO, logger="api.services.deck"),
         patch(
-            "api.services.openrouter.requests.post",
+            "api.services.openrouter.client.requests.post",
             side_effect=lambda url, **kwargs: embeddings_then_timeout(url, calls),
         ),
     ):

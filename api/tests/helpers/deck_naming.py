@@ -28,10 +28,14 @@ def build_named_deck(
     return response.json()
 
 
-def assert_alice_sees_decks(alice_ids: set[int], *, first_id: int, second_id: int, topic_id: int) -> None:
+def assert_alice_sees_decks(
+    alice_ids: set[int], *, first_id: int, second_id: int, topic_id: int
+) -> None:
     assert {first_id, second_id, topic_id} <= alice_ids
 
 
-def assert_bob_sees_only_own(bob_ids: set[int], *, other_id: int, topic_id: int, hidden: set[int]) -> None:
+def assert_bob_sees_only_own(
+    bob_ids: set[int], *, other_id: int, topic_id: int, hidden: set[int]
+) -> None:
     assert {other_id, topic_id} <= bob_ids
     assert hidden.isdisjoint(bob_ids)

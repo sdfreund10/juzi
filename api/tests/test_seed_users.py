@@ -4,25 +4,15 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import override_settings
 
+from api.tests.helpers.seed_users_asserts import assert_admin_account, assert_agent_account
+
 
 @pytest.mark.django_db
 @override_settings(DEBUG=True)
 def test_seed_users_creates_dev_accounts() -> None:
     call_command("seed_users")
-
-    admin = User.objects.get(username="admin@test.com")
-    assert admin.email == "admin@test.com"
-    assert admin.check_password("learnchinese")
-    assert admin.is_staff
-    assert admin.is_superuser
-    assert admin.is_active
-
-    agent = User.objects.get(username="ux-agent@test.com")
-    assert agent.email == "ux-agent@test.com"
-    assert agent.check_password("testingbot")
-    assert not agent.is_staff
-    assert not agent.is_superuser
-    assert agent.is_active
+    assert_admin_account(User.objects.get(username="admin@test.com"))
+    assert_agent_account(User.objects.get(username="ux-agent@test.com"))
 
 
 @pytest.mark.django_db

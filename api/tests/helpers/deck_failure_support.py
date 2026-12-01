@@ -6,7 +6,12 @@ from django.utils import timezone
 
 from api.services.embeddings import EMBEDDINGS_URL
 from api.services.openrouter import OPENROUTER_URL
-from api.tests.helpers.deck_actions import patch_axis_unit, post_deck, store_axis_unit, tea_prompt_body
+from api.tests.helpers.deck_actions import (
+    patch_axis_unit,
+    post_deck,
+    store_axis_unit,
+    tea_prompt_body,
+)
 from api.tests.helpers.deck_asserts import assert_no_categories, assert_service_unavailable
 from api.tests.helpers.deck_bad_chats import bad_chat
 from api.tests.helpers.deck_side_effects import embeddings_then_timeout, only_embeddings
@@ -16,7 +21,7 @@ from api.tests.helpers.words import create_word
 
 
 def post_with_side_effect(client, headers, side_effect):
-    with patch("api.services.openrouter.requests.post", side_effect=side_effect):
+    with patch("api.services.openrouter.client.requests.post", side_effect=side_effect):
         return post_deck(client, headers, tea_prompt_body())
 
 

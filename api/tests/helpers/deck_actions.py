@@ -13,9 +13,7 @@ from api.tests.helpers.deck_http import Provider
 from api.tests.helpers.vectors import axis_unit_vector
 
 KEY = override_settings(OPENROUTER_API_KEY="test-openrouter-key")
-STEP_LINE = re.compile(
-    r"^deck (prompt embed|vector search|model pick|save)( failed)? \d+\.\d{3}s$"
-)
+STEP_LINE = re.compile(r"^deck (prompt embed|vector search|model pick|save)( failed)? \d+\.\d{3}s$")
 
 
 def tea_prompt_body() -> dict[str, object]:
@@ -39,7 +37,7 @@ def store_axis_unit(word: Word, **overrides: object) -> WordEmbedding:
 
 def patch_provider(query: list[float], chat: Mock):
     provider = Provider(query, chat)
-    return provider, patch("api.services.openrouter.requests.post", side_effect=provider)
+    return provider, patch("api.services.openrouter.client.requests.post", side_effect=provider)
 
 
 def patch_axis_unit(chat: Mock):

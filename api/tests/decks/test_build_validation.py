@@ -37,7 +37,7 @@ def test_build_deck_rejects_blank_prompt_or_size_outside_range(
     alice: User,
 ) -> None:
     headers = login(client, alice, "s3cret-alice")
-    with patch("api.services.openrouter.requests.post") as mocked:
+    with patch("api.services.openrouter.client.requests.post") as mocked:
         for body in INVALID_BODIES:
             response = post_deck(client, headers, body)
             assert response.status_code == status.HTTP_400_BAD_REQUEST

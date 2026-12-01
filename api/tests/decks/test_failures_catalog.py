@@ -18,7 +18,7 @@ User = get_user_model()
 
 
 def _post_with_side_effect(client, headers, side_effect):
-    with patch("api.services.openrouter.requests.post", side_effect=side_effect):
+    with patch("api.services.openrouter.client.requests.post", side_effect=side_effect):
         return post_deck(client, headers, tea_prompt_body())
 
 
@@ -35,7 +35,7 @@ def _assert_embed_only_failure(client, headers, side_effect) -> None:
 @KEY
 def test_missing_catalog_saves_nothing(client: APIClient, alice: User) -> None:
     headers = login(client, alice, "s3cret-alice")
-    with patch("api.services.openrouter.requests.post") as mocked:
+    with patch("api.services.openrouter.client.requests.post") as mocked:
         missing = post_deck(client, headers, tea_prompt_body())
         mocked.assert_not_called()
     assert_unavailable_detail(missing)
@@ -46,9 +46,10 @@ def test_missing_catalog_saves_nothing(client: APIClient, alice: User) -> None:
 def test_missing_api_key_saves_nothing(client: APIClient, alice: User) -> None:
     headers = login(client, alice, "s3cret-alice")
     store_axis_unit(create_word())
-    with override_settings(OPENROUTER_API_KEY=""), patch(
-        "api.services.openrouter.requests.post"
-    ) as mocked:
+    with (
+        override_settings(OPENROUTER_API_KEY=""),
+        patch("api.services.openrouter.client.requests.post") as mocked,
+    ):
         no_key = post_deck(client, headers, tea_prompt_body())
         mocked.assert_not_called()
     assert_unavailable_detail(no_key)

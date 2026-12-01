@@ -6,7 +6,6 @@ from unittest.mock import Mock
 from api.services.deck.pick import DECK_PICK_MODEL
 from api.services.embeddings import EMBEDDINGS_URL
 from api.services.openrouter import OPENROUTER_URL
-from api.tests.helpers.vectors import axis_unit_vector
 
 
 def embedding_response(vector: list[float], *, status_code: int = 200) -> Mock:
