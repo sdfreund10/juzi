@@ -38,4 +38,11 @@ def _apply_report(test_item, call, report) -> None:
         return
     pending.passed = report.passed
     if report.failed and call.excinfo is not None:
-        pending.failure = str(call.excinfo.value).splitlines()[0]
+        pending.failure = _failure_summary(call.excinfo.value)
+
+
+def _failure_summary(error: BaseException) -> str:
+    message = str(error).strip()
+    if message:
+        return message.splitlines()[0]
+    return type(error).__name__

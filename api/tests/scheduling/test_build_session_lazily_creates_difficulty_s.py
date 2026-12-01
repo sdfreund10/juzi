@@ -10,6 +10,7 @@ from django.utils import timezone
 from api.models import Category, UserWord, Word
 from api.services.sessions import EmptySessionError, build_session
 from api.tests.helpers.scheduling_flows import run_lazy_difficulty_scoped_rows
+from api.tests.helpers.scheduling_support import _prefer_zh_to_en
 
 User = get_user_model()
 
@@ -34,7 +35,10 @@ def test_build_session_one_card_per_word_and_unlocked_mode(
         due_on=timezone.localdate(),
     )
 
-    with patch("api.services.sessions.random.choice", return_value=UserWord.Mode.ZH_TO_EN):
+    with patch(
+        "api.services.sessions.random.choice",
+        side_effect=_prefer_zh_to_en,
+    ):
         session = build_session(
             user=user,
             category=topic,
