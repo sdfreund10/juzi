@@ -1,6 +1,6 @@
 """Live checks for the deck-pick model.
 
-Each case calls ``_select_ids`` and keeps the ids ``_saved_ids`` would store.
+Each case calls ``select_ids`` and keeps the ids ``saved_ids`` would store.
 Nothing is written to the database. The literal system prompt is not read.
 
 A finished pick shows the latency and cost it returns. The scoreboard totals
@@ -26,12 +26,7 @@ import pytest
 from django.conf import settings
 
 from api.models import Word
-from api.services.decks import (
-    DeckUnavailable,
-    _deck_chat_model,
-    _saved_ids,
-    _select_ids,
-)
+from api.services.deck.pick import DeckUnavailable, deck_chat_model, saved_ids, select_ids
 
 if model := os.environ.get("DECK_EVAL_MODEL", "").strip():
     settings.DECK_PICK_MODEL = model
@@ -253,7 +248,7 @@ class _DeckEvalReporter:
         failed = sum(row.passed is not True for row in RESULTS)
         passed = sum(row.passed is True for row in RESULTS)
         reporter.write_sep("=", "deck eval results", bold=True)
-        reporter.write_line(_deck_chat_model())
+        reporter.write_line(deck_chat_model())
         reporter.write_line(
             f"{failed} failed, {passed} passed",
             red=failed > 0,
@@ -356,17 +351,17 @@ def run_case(
     deck = [*belonging, *outsiders]
     # Random shuffle for now. May implement a biased shuffle later to better mimic semantic search.
     random.shuffle(deck)
-    for card_id, card in enumerate(deck, start=1):
-        card.id = card_id
+    for card_id, entry in enumerate(deck, start=1):
+        entry.id = card_id
 
-    words = [_candidate(card) for card in deck]
+    words = [_candidate(member) for member in deck]
     try:
-        returned, name, seconds, cost = _select_ids(prompt, size, words)
+        returned, name, seconds, cost = select_ids(prompt, size, words)
     except DeckUnavailable as exc:
         _record_unavailable(label, belonging, outsiders)
         raise AssertionError(f"deck eval case={label} failed: deck unavailable") from exc
     try:
-        selected = _saved_ids(returned, {card.id for card in deck}, size)
+        selected = saved_ids(returned, {member.id for member in deck}, size)
     except DeckUnavailable as exc:
         _record_unavailable(label, belonging, outsiders, name=name)
         raise AssertionError(f"deck eval case={label} failed: deck unavailable") from exc
@@ -443,7 +438,7 @@ def test_a_failed_pick_is_only_the_error(monkeypatch) -> None:
     ) -> tuple[list[int], str, float, float | None]:
         raise DeckUnavailable
 
-    monkeypatch.setattr("api.tests.test_deck_evals._select_ids", fail)
+    monkeypatch.setattr("api.tests.test_deck_evals.select_ids", fail)
     RESULTS.clear()
     try:
         with pytest.raises(AssertionError, match="size-20"):
