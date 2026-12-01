@@ -7,7 +7,7 @@ from api.models.word import Word
 class UserWord(models.Model):
     """Per-user practice state for a vocabulary word (all quiz modes share one row)."""
 
-    class Mode(models.TextChoices):
+    class Mode(models.TextChoices):  # noqa: WPS431
         PINYIN_TO_EN = "pinyin_to_en", "Pinyin to English"
         EN_TO_ZH = "en_to_zh", "English to Chinese"
         ZH_TO_EN = "zh_to_en", "Chinese to English"

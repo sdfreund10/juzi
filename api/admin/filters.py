@@ -1,5 +1,7 @@
 from django.contrib import admin
 
+ARCHIVED_YES = "yes"
+
 
 class FlagStatusFilter(admin.SimpleListFilter):
     title = "flag status"
@@ -27,10 +29,10 @@ class ArchiveStatusFilter(admin.SimpleListFilter):
     parameter_name = "archived"
 
     def lookups(self, request, model_admin):
-        return (("yes", "Archived"),)
+        return ((ARCHIVED_YES, "Archived"),)
 
     def queryset(self, request, queryset):
-        if self.value() == "yes":
+        if self.value() == ARCHIVED_YES:
             return queryset.filter(archived_at__isnull=False)
         return queryset.active()
 
@@ -41,7 +43,7 @@ class ArchiveStatusFilter(admin.SimpleListFilter):
             "display": "Active",
         }
         yield {
-            "selected": self.value() == "yes",
-            "query_string": changelist.get_query_string({self.parameter_name: "yes"}),
+            "selected": self.value() == ARCHIVED_YES,
+            "query_string": changelist.get_query_string({self.parameter_name: ARCHIVED_YES}),
             "display": "Archived",
         }

@@ -1,11 +1,13 @@
 from django.conf import settings
 from django.db import models
 
+PROFICIENCY_MAX_LENGTH = 20
+
 
 class Learner(models.Model):
     """Per-user learner state."""
 
-    class ProficiencyLevel(models.TextChoices):
+    class ProficiencyLevel(models.TextChoices):  # noqa: WPS431
         NOVICE = "novice", "Novice"
         INTERMEDIATE = "intermediate", "Intermediate"
         ADVANCED = "advanced", "Advanced"
@@ -17,7 +19,7 @@ class Learner(models.Model):
         related_name="learner",
     )
     proficiency_level = models.CharField(
-        max_length=20,
+        max_length=PROFICIENCY_MAX_LENGTH,
         choices=ProficiencyLevel.choices,
         null=True,
         blank=True,
