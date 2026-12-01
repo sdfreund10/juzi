@@ -47,7 +47,7 @@ export function screenMotion (
   to: Route,
   options: { skipStack?: boolean } = {}
 ): ScreenMotionKind {
-  if (options.skipStack || from === null) return 'none'
+  if (from === null || options.skipStack) return 'none'
   if (from.name === 'session' || to.name === 'session') return 'fade'
   const fromDepth = routeDepth(from)
   const toDepth = routeDepth(to)

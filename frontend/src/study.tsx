@@ -372,14 +372,13 @@ function StudySessionView ({
   )
 }
 
-type OnlineStudy = {
-  requestKey: string
-  session: StudySession | null
-  error: string | null
-  empty: boolean
-}
-
 export function Study ({ categoryId, difficulties }: StudyProperties) {
+  type OnlineStudy = {
+    requestKey: string
+    session: StudySession | null
+    error: string | null
+    empty: boolean
+  }
   const { offline } = useAuth()
   const { category, ready, missing, error: categoryError } = useCategory(categoryId)
   const difficultyKey = difficulties.join(',')

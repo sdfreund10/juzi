@@ -30,11 +30,12 @@ export function beginLearnerSessionBuild (): void {
 
 export function endLearnerSessionBuild (): void {
   learnerSessionInFlight = Math.max(0, learnerSessionInFlight - 1)
-  if (learnerSessionInFlight === 0 && fillQueued && !isFillRunning) {
-    const next = fillQueued
-    fillQueued = null
-    startOfflinePrefetch(next.categories, next.proficiency)
+  if (learnerSessionInFlight !== 0 || !fillQueued || isFillRunning) {
+    return
   }
+  const next = fillQueued
+  fillQueued = null
+  startOfflinePrefetch(next.categories, next.proficiency)
 }
 
 export function stopOfflinePrefetch (): void {
@@ -106,10 +107,11 @@ export function startOfflinePrefetch (
       }
 
       isFillRunning = false
-      if (fillQueued && learnerSessionInFlight === 0) {
-        const next = fillQueued
-        fillQueued = null
-        startOfflinePrefetch(next.categories, next.proficiency)
+      if (!fillQueued || learnerSessionInFlight !== 0) {
+        return
       }
+      const next = fillQueued
+      fillQueued = null
+      startOfflinePrefetch(next.categories, next.proficiency)
     })
 }

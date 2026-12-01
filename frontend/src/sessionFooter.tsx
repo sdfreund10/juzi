@@ -8,9 +8,10 @@ export function SessionFooter () {
   const { user, offline, clearUser } = useAuth()
   const [error, setError] = useState<string | null>(null)
   const [signingOut, setSigningOut] = useState(false)
-  const showInstallLink = isIosDevice() && !isStandaloneDisplay()
 
   if (!user) return null
+
+  const showInstallLink = isIosDevice() && !isStandaloneDisplay()
 
   async function onSignOut () {
     if (offline) return

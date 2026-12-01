@@ -1,7 +1,7 @@
 from django.urls import path
 
-from .auth_views import login_view, logout_view, me, set_proficiency_level
-from .study_views import (
+from api.auth_views import login_view, logout_view, me, set_proficiency_level
+from api.study_views import (
     build_deck,
     categories,
     create_session,
@@ -11,7 +11,7 @@ from .study_views import (
     record_deck_completion,
     undo_card_rating,
 )
-from .views import health
+from api.views import health
 
 urlpatterns = [
     path("health/", health, name="health"),

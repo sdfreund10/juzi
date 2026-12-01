@@ -17,6 +17,9 @@ VERDICT_LABELS = MappingProxyType(
         "needs_human_review": "Needs human review",
     }
 )
+CHINESE = "chinese"
+FLAGGED_BY = "flagged_by"
+FIELDSET_FIELDS = "fields"
 
 
 def card_review_context(word: Word) -> dict:
@@ -38,28 +41,28 @@ def card_review_context(word: Word) -> dict:
 @admin.register(Word)
 class WordAdmin(admin.ModelAdmin):
     list_display = (
-        "chinese",
+        CHINESE,
         "pinyin",
         "english_basic",
         "hsk_level",
-        "flagged_by",
+        FLAGGED_BY,
         "flag_reason",
     )
-    list_display_links = ("chinese",)
-    list_filter = (ArchiveStatusFilter, FlagStatusFilter, "flagged_by")
-    list_select_related = ("flagged_by",)
-    search_fields = ("chinese", "simplified", "pinyin", "english_basic")
+    list_display_links = (CHINESE,)
+    list_filter = (ArchiveStatusFilter, FlagStatusFilter, FLAGGED_BY)
+    list_select_related = (FLAGGED_BY,)
+    search_fields = (CHINESE, "simplified", "pinyin", "english_basic")
     readonly_fields = ("reporter", "reason", "archived_at")
 
-    class Media:
+    class Media:  # noqa: WPS431  # Django admin nested Media class
         css = {"all": ("admin/css/card_review.css",)}
 
     fieldsets = (
         (
             "Vocabulary",
             {
-                "fields": (
-                    "chinese",
+                FIELDSET_FIELDS: (
+                    CHINESE,
                     "simplified",
                     "pinyin",
                     "english_basic",
@@ -70,7 +73,7 @@ class WordAdmin(admin.ModelAdmin):
         (
             "Example",
             {
-                "fields": (
+                FIELDSET_FIELDS: (
                     "example_sentence_traditional",
                     "example_sentence_simplified",
                     "example_sentence_pinyin",
@@ -81,7 +84,7 @@ class WordAdmin(admin.ModelAdmin):
         (
             "Review",
             {
-                "fields": ("reporter", "reason", "archived_at"),
+                FIELDSET_FIELDS: ("reporter", "reason", "archived_at"),
             },
         ),
     )
@@ -101,7 +104,16 @@ class WordAdmin(admin.ModelAdmin):
     def has_delete_permission(self, request, obj=None):
         return False
 
-    def render_change_form(self, request, context, add=False, change=False, form_url="", obj=None):
+    # Stock Django ModelAdmin.render_change_form arity (request…obj).
+    def render_change_form(  # noqa: WPS211
+        self,
+        request,
+        context,
+        add=False,
+        change=False,
+        form_url="",
+        obj=None,
+    ):
         if obj and self.has_change_permission(request, obj):
             query = request.GET.copy()
             query["include_analysis"] = "true"
@@ -134,11 +146,11 @@ class WordAdmin(admin.ModelAdmin):
             return change_message
         fields = []
         if "_save_and_unflag" in request.POST:
-            fields.extend(["flagged_by", "flag_reason"])
+            fields.extend([FLAGGED_BY, "flag_reason"])
         if "_save_and_archive" in request.POST or "_save_and_restore" in request.POST:
             fields.append("archived_at")
         if fields:
-            change_message = [*change_message, {"changed": {"fields": fields}}]
+            change_message = [*change_message, {"changed": {FIELDSET_FIELDS: fields}}]
         return change_message
 
     def response_change(self, request, obj):

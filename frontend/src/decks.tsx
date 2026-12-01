@@ -79,7 +79,7 @@ function CustomDecksSection ({
   availableIds: Set<number> | null
   onTogglePin: (id: number) => void
 }) {
-  if (categories.length === 0 && !showBuild) return null
+  if (!showBuild && categories.length === 0) return null
   return (
     <details class='list deck-section custom-decks' open>
       <summary class='list-heading'>

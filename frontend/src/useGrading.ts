@@ -44,24 +44,24 @@ export function useGrading (
   const [checkpoint, setCheckpoint] = useState<RatingCheckpoint | null>(null)
   const [scoreIncrease, setScoreIncrease] = useState<number | null>(null)
   const [undoing, setUndoing] = useState(false)
-  const undoInFlight = useRef(false)
+  const undoInFlightRef = useRef(false)
   // Pending serves as a request queue. Append new requests by chaining via a then().
-  const pendingSave = useRef<Promise<void>>(Promise.resolve())
+  const pendingSaveRef = useRef<Promise<void>>(Promise.resolve())
   const completionClientId = useMemo(() => crypto.randomUUID(), [])
 
   function grade (card: StudyCard, hard: boolean) {
-    if (undoInFlight.current) return
+    if (undoInFlightRef.current) return
 
     const lastPracticedAt = new Date().toISOString()
 
     const savedRating = persist
-      ? pendingSave.current.then(() =>
+      ? pendingSaveRef.current.then(() =>
         rateCard(card.word_id, hard ? 'hard' : 'easy', lastPracticedAt)
       )
       : Promise.resolve()
     if (persist) {
       // Keep saves ordered without making the learner wait before the next card.
-      pendingSave.current = savedRating.catch(() => {
+      pendingSaveRef.current = savedRating.catch(() => {
         setCheckpoint((current) => current?.savedRating === savedRating ? null : current)
       })
     }
@@ -100,9 +100,9 @@ export function useGrading (
   }
 
   async function undo (): Promise<boolean> {
-    if (!checkpoint || undoInFlight.current) return false
+    if (!checkpoint || undoInFlightRef.current) return false
 
-    undoInFlight.current = true
+    undoInFlightRef.current = true
     setUndoing(true)
     try {
       if (persist) {
@@ -130,7 +130,7 @@ export function useGrading (
       )
       return false
     } finally {
-      undoInFlight.current = false
+      undoInFlightRef.current = false
       setUndoing(false)
     }
   }

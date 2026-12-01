@@ -8,16 +8,15 @@ import {
   writeOfflineCategories
 } from './offlineStore'
 
-type OnlineCategories = {
-  email: string
-  categories: Category[] | null
-  error: string | null
-}
-
 export function useCategories (): {
   categories: Category[] | null
   error: string | null
 } {
+  type OnlineCategories = {
+    email: string
+    categories: Category[] | null
+    error: string | null
+  }
   const { user, offline, clearUser } = useAuth()
   const [online, setOnline] = useState<OnlineCategories | null>(null)
   const clearUserRef = useRef(clearUser)

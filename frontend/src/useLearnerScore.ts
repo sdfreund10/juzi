@@ -6,14 +6,13 @@ import {
 } from './api'
 import { useAuth } from './auth'
 
-type OnlineSnapshot = {
-  email: string
-  snapshot: LearnerScoreSnapshot | null
-}
-
 export function useLearnerScore (): {
   snapshot: LearnerScoreSnapshot | null
 } {
+  type OnlineSnapshot = {
+    email: string
+    snapshot: LearnerScoreSnapshot | null
+  }
   const { user, offline, clearUser } = useAuth()
   const [online, setOnline] = useState<OnlineSnapshot | null>(null)
   const clearUserRef = useRef(clearUser)

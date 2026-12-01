@@ -19,10 +19,13 @@ function asWarnings (config) {
   return { ...config, rules }
 }
 
-// Batch 0 policy (see lint CI rollout plan):
+// Lint policy (see lint CI rollout plan):
 // - unicorn/no-null off: AGENTS.md uses null vs [] for unloaded category lists.
 // - unicorn/filename-case off: repo stays camelCase; kebab renames are churn.
-// - effect / @eslint-react stay warn until a later cleanup batch.
+// - unicorn/name-replacements off: unicorn wants *Reference; AGENTS.md +
+//   @eslint-react/naming-convention-ref-name require *Ref for useRef names.
+// - effect / @eslint-react stay warn until remaining debt is cleared; do not
+//   flip --max-warnings 0 until then.
 export default defineConfig([
   ...neostandard({ ts: true }),
   asWarnings(unicorn.configs.recommended),
@@ -31,7 +34,8 @@ export default defineConfig([
   {
     rules: {
       'unicorn/no-null': 'off',
-      'unicorn/filename-case': 'off'
+      'unicorn/filename-case': 'off',
+      'unicorn/name-replacements': 'off'
     }
   }
 ])

@@ -12,6 +12,8 @@ from api.models import Learner
 from api.serializers import LoginSerializer, ProficiencyLevelSerializer
 
 INVALID_CREDENTIALS = MappingProxyType({"detail": "Invalid email or password."})
+EMAIL_KEY = "email"
+PROFICIENCY_LEVEL_KEY = "proficiency_level"
 
 
 def _proficiency_level_for(user) -> str | None:
@@ -25,8 +27,8 @@ def _user_payload(user) -> dict:
     return {
         "authenticated": True,
         # username and email are dual-written to the same login address.
-        "email": user.email or user.get_username(),
-        "proficiency_level": _proficiency_level_for(user),
+        EMAIL_KEY: user.email or user.get_username(),
+        PROFICIENCY_LEVEL_KEY: _proficiency_level_for(user),
     }
 
 
@@ -37,7 +39,7 @@ def me(request: Request) -> Response:
     """Return the current session user, and ensure the CSRF cookie is set."""
     if request.user.is_authenticated:
         return Response(_user_payload(request.user))
-    return Response({"authenticated": False, "email": None, "proficiency_level": None})
+    return Response({"authenticated": False, EMAIL_KEY: None, PROFICIENCY_LEVEL_KEY: None})
 
 
 @api_view(["POST"])
@@ -46,7 +48,7 @@ def login_view(request: Request) -> Response:
     serializer = LoginSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
 
-    email = serializer.validated_data["email"]
+    email = serializer.validated_data[EMAIL_KEY]
     password = serializer.validated_data["password"]
 
     # ModelBackend runs a dummy password hasher when the email is unknown,
@@ -63,7 +65,7 @@ def login_view(request: Request) -> Response:
 @permission_classes([IsAuthenticated])
 def logout_view(request: Request) -> Response:
     logout(request)
-    return Response({"authenticated": False, "email": None, "proficiency_level": None})
+    return Response({"authenticated": False, EMAIL_KEY: None, PROFICIENCY_LEVEL_KEY: None})
 
 
 @api_view(["POST"])
@@ -71,11 +73,11 @@ def logout_view(request: Request) -> Response:
 def set_proficiency_level(request: Request) -> Response:
     serializer = ProficiencyLevelSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
-    level = serializer.validated_data["proficiency_level"]
+    level = serializer.validated_data[PROFICIENCY_LEVEL_KEY]
 
     learner, _ = Learner.objects.update_or_create(
         user=request.user,
-        defaults={"proficiency_level": level},
+        defaults={PROFICIENCY_LEVEL_KEY: level},
     )
     request.user.learner = learner
     return Response(_user_payload(request.user))

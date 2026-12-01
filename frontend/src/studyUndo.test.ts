@@ -61,7 +61,9 @@ beforeEach(() => {
   host = document.createElement('div')
   document.body.append(host)
   toasts = []
-  setToastHandler((message) => toasts.push(message))
+  setToastHandler((message) => {
+    toasts.push(message)
+  })
   fetchMock = vi.fn((path: string) => {
     return Promise.resolve(path === '/api/ratings/undo/' ? new Response(null, { status: 204 }) : json({}))
   })

@@ -126,13 +126,13 @@ function dropOneDeck (entries: OfflineDeckEntry[]): OfflineDeckEntry[] {
   const prefetchIndex = [...entries]
     .map((entry, index) => ({ entry, index }))
     .filter(({ entry }) => entry.source === 'prefetch')
-    .sort((a, b) => a.entry.cachedAt.localeCompare(b.entry.cachedAt))[0]?.index
+    .toSorted((a, b) => a.entry.cachedAt.localeCompare(b.entry.cachedAt))[0]?.index
   if (prefetchIndex !== undefined) {
     return entries.filter((_, index) => index !== prefetchIndex)
   }
   const oldestIndex = [...entries]
     .map((entry, index) => ({ entry, index }))
-    .sort((a, b) => a.entry.cachedAt.localeCompare(b.entry.cachedAt))[0]?.index
+    .toSorted((a, b) => a.entry.cachedAt.localeCompare(b.entry.cachedAt))[0]?.index
   return oldestIndex === undefined ? entries.slice(0, -1) : entries.filter((_, index) => index !== oldestIndex)
 }
 

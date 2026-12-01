@@ -34,14 +34,14 @@ function screenClass (motion: ScreenMotionKind): string {
 }
 
 function RoutedScreen ({ route }: { route: Route }) {
-  const previousRoute = useRef<Route | null>(null)
-  const previousKey = useRef<string | null>(null)
+  const previousRouteRef = useRef<Route | null>(null)
+  const previousKeyRef = useRef<string | null>(null)
   const motionRef = useRef<ScreenMotionKind>('fade')
   const key = routeKey(route)
 
-  if (previousKey.current !== key) {
+  if (previousKeyRef.current !== key) {
     const skipStack = consumePendingReplaceNavigation()
-    const from = previousRoute.current
+    const from = previousRouteRef.current
     if (skipStack) {
       motionRef.current = 'none'
     } else if (from === null) {
@@ -49,8 +49,8 @@ function RoutedScreen ({ route }: { route: Route }) {
     } else {
       motionRef.current = screenMotion(from, route)
     }
-    previousRoute.current = route
-    previousKey.current = key
+    previousRouteRef.current = route
+    previousKeyRef.current = key
   }
 
   const motion = motionRef.current
@@ -127,7 +127,7 @@ function AppShell () {
   let body
   if (!user) {
     body = <Login bootError={bootError} onSuccess={setUser} />
-  } else if (user.proficiency_level === null && route.name === 'home' && !offline) {
+  } else if (!offline && user.proficiency_level === null && route.name === 'home') {
     body = (
       <main class='app'>
         <Brand />

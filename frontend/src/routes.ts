@@ -44,7 +44,7 @@ export function parsePath (pathname: string): Route {
   if (!match) return { name: 'home' }
 
   const categoryId = Number(match[1])
-  if (!Number.isInteger(categoryId) || categoryId < 1) return { name: 'home' }
+  if (!Number.isSafeInteger(categoryId) || categoryId < 1) return { name: 'home' }
 
   const segment = match[2]
   if (segment === 'new') {
