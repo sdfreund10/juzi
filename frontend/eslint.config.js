@@ -19,6 +19,16 @@ function asWarnings (config) {
   return { ...config, rules }
 }
 
+// AGENTS.md: name study chrome "session", not "sitting", in component names
+// and aria-labels. Warn only; this does not change other rules' severity.
+const studyChromeNameMessage = 'Name study chrome "session", not "sitting".'
+const studyChromeNameBans = [
+  'Identifier[name=/sitting/i]',
+  'JSXIdentifier[name=/sitting/i]',
+  'JSXAttribute[name.name="aria-label"] Literal[value=/sitting/i]',
+  'JSXAttribute[name.name="aria-label"] TemplateElement[value.cooked=/sitting/i]'
+].map((selector) => ({ selector, message: studyChromeNameMessage }))
+
 // CI: npm run lint uses --max-warnings 0. Each `off` below names the rule in
 // plain language and why we leave it disabled.
 export default defineConfig([
@@ -66,6 +76,11 @@ export default defineConfig([
       // no-top-level-assignment-in-function: module counters/flags (prefetch
       // generation, Sentry span, toast handler, replace-nav bit) are intentional.
       'unicorn/no-top-level-assignment-in-function': 'off'
+    }
+  },
+  {
+    rules: {
+      'no-restricted-syntax': ['warn', ...studyChromeNameBans]
     }
   }
 ])
