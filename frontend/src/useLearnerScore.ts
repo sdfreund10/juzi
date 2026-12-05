@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useState } from 'preact/hooks'
 import {
-  ApiError,
   fetchLearnerScore,
   type LearnerScoreSnapshot
 } from './api'
@@ -13,10 +12,8 @@ export function useLearnerScore (): {
     email: string
     snapshot: LearnerScoreSnapshot | null
   }
-  const { user, offline, clearUser } = useAuth()
+  const { user, offline } = useAuth()
   const [online, setOnline] = useState<OnlineSnapshot | null>(null)
-  const clearUserRef = useRef(clearUser)
-  clearUserRef.current = clearUser
 
   useEffect(() => {
     if (!user || offline) return
@@ -28,12 +25,8 @@ export function useLearnerScore (): {
       try {
         const next = await fetchLearnerScore()
         if (!isCancelled) setOnline({ email, snapshot: next })
-      } catch (error) {
+      } catch {
         if (isCancelled) return
-        if (error instanceof ApiError && error.status === 401) {
-          clearUserRef.current()
-          return
-        }
         setOnline({ email, snapshot: null })
       }
     }

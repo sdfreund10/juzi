@@ -57,14 +57,16 @@ export default defineConfig([
   },
   {
     files: [
+      'src/api.ts',
       'src/offlinePrefetch.ts',
       'src/monitoring.ts',
       'src/toast.tsx',
       'src/routes.ts'
     ],
     rules: {
-      // no-top-level-assignment-in-function: module counters/flags (prefetch
-      // generation, Sentry span, toast handler, replace-nav bit) are intentional.
+      // no-top-level-assignment-in-function: module counters/flags (401
+      // handler, prefetch generation, Sentry span, toast handler, replace-nav
+      // bit) are intentional.
       'unicorn/no-top-level-assignment-in-function': 'off'
     }
   }

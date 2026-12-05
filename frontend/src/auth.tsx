@@ -1,6 +1,12 @@
 import { createContext, type ComponentChildren } from 'preact'
-import { useContext, useEffect, useState } from 'preact/hooks'
-import { ApiError, isHealthy, fetchMe, type AuthUser } from './api'
+import { useCallback, useContext, useEffect, useState } from 'preact/hooks'
+import {
+  ApiError,
+  fetchMe,
+  isHealthy,
+  setUnauthorizedHandler,
+  type AuthUser
+} from './api'
 import {
   clearOfflineStore,
   readOfflineUser,
@@ -102,14 +108,19 @@ export function AuthProvider ({ children }: { children: ComponentChildren }) {
     setSessionUser(next)
   }
 
-  function clearUser () {
+  const clearUser = useCallback(() => {
     stopOfflinePrefetch()
     clearOfflineStore()
     setHasOfflineCache(false)
     setOffline(false)
     setConnectionLost(false)
     setSessionUser(null)
-  }
+  }, [])
+
+  useEffect(() => {
+    setUnauthorizedHandler(clearUser)
+    return () => setUnauthorizedHandler(null)
+  }, [clearUser])
 
   function enterOffline () {
     const cached = readOfflineUser()

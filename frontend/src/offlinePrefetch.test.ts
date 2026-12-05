@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createSession, type Category, type StudySession } from './api'
+import { prefetchSession, type Category, type StudySession } from './api'
 import { PINNED_DECK_IDS_KEY, writePinnedDeckIds } from './deckList'
 import {
   beginLearnerSessionBuild,
@@ -18,7 +18,7 @@ vi.mock('./api', async () => {
   const actual = await vi.importActual<typeof import('./api')>('./api')
   return {
     ...actual,
-    createSession: vi.fn()
+    prefetchSession: vi.fn()
   }
 })
 
@@ -66,7 +66,7 @@ beforeEach(() => {
   clearOfflineStore()
   stopOfflinePrefetch()
   localStorage.removeItem(PINNED_DECK_IDS_KEY)
-  vi.mocked(createSession).mockReset()
+  vi.mocked(prefetchSession).mockReset()
 })
 
 afterEach(() => {
@@ -95,16 +95,16 @@ describe('startOfflinePrefetch', () => {
       category({ id: 1, name: 'A' }),
       category({ id: 2, name: 'B' })
     ]
-    vi.mocked(createSession)
+    vi.mocked(prefetchSession)
       .mockResolvedValueOnce(session(1))
       .mockResolvedValueOnce(session(2))
 
     startOfflinePrefetch(categories, 'novice')
     await vi.waitFor(() => expect(offlineDeckCount()).toBe(2))
 
-    expect(createSession).toHaveBeenCalledTimes(2)
-    expect(createSession).toHaveBeenNthCalledWith(1, 1, ['novice'])
-    expect(createSession).toHaveBeenNthCalledWith(2, 2, ['novice'])
+    expect(prefetchSession).toHaveBeenCalledTimes(2)
+    expect(prefetchSession).toHaveBeenNthCalledWith(1, 1, ['novice'])
+    expect(prefetchSession).toHaveBeenNthCalledWith(2, 2, ['novice'])
     expect(readOfflineDecks().every((entry) => entry.source === 'prefetch')).toBe(
       true
     )
@@ -116,7 +116,7 @@ describe('startOfflinePrefetch', () => {
       category({ id: 2, name: 'B' }),
       category({ id: 3, name: 'C' })
     ]
-    vi.mocked(createSession)
+    vi.mocked(prefetchSession)
       .mockResolvedValueOnce({
         ...session(1),
         total: 0,
@@ -134,14 +134,14 @@ describe('startOfflinePrefetch', () => {
   it('waits while a learner session build is in flight', async () => {
     const categories = [category({ id: 1, name: 'A' })]
     const { promise, resolve: resolveSession } = Promise.withResolvers<StudySession>()
-    vi.mocked(createSession).mockImplementation(() => promise)
+    vi.mocked(prefetchSession).mockImplementation(() => promise)
 
     beginLearnerSessionBuild()
     startOfflinePrefetch(categories, 'novice')
-    expect(createSession).not.toHaveBeenCalled()
+    expect(prefetchSession).not.toHaveBeenCalled()
 
     endLearnerSessionBuild()
-    await vi.waitFor(() => expect(createSession).toHaveBeenCalledTimes(1))
+    await vi.waitFor(() => expect(prefetchSession).toHaveBeenCalledTimes(1))
     resolveSession(session(1))
     await vi.waitFor(() => expect(offlineDeckCount()).toBe(1))
   })
@@ -150,12 +150,12 @@ describe('startOfflinePrefetch', () => {
     const categories = [category({ id: 1, name: 'A' })]
     const { promise: firstPromise, resolve: releaseFirst } =
       Promise.withResolvers<StudySession>()
-    vi.mocked(createSession)
+    vi.mocked(prefetchSession)
       .mockImplementationOnce(() => firstPromise)
       .mockResolvedValue(session(1))
 
     startOfflinePrefetch(categories, 'novice')
-    await vi.waitFor(() => expect(createSession).toHaveBeenCalledTimes(1))
+    await vi.waitFor(() => expect(prefetchSession).toHaveBeenCalledTimes(1))
 
     beginLearnerSessionBuild()
     stopOfflinePrefetch()
@@ -164,10 +164,10 @@ describe('startOfflinePrefetch', () => {
     expect(offlineDeckCount()).toBe(0)
 
     startOfflinePrefetch(categories, 'novice')
-    expect(createSession).toHaveBeenCalledTimes(1)
+    expect(prefetchSession).toHaveBeenCalledTimes(1)
 
     endLearnerSessionBuild()
-    await vi.waitFor(() => expect(createSession).toHaveBeenCalledTimes(2))
+    await vi.waitFor(() => expect(prefetchSession).toHaveBeenCalledTimes(2))
     await vi.waitFor(() => expect(offlineDeckCount()).toBe(1))
   })
 })
