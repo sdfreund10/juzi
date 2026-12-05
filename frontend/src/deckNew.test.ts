@@ -1,15 +1,10 @@
 import { h, render } from 'preact'
 import { act } from 'preact/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { setUnauthorizedHandler } from './api'
 import { DeckNew } from './deckNew'
 
-const clearUser = vi.hoisted(() => vi.fn())
-
-vi.mock('./auth', () => ({
-  useAuth: () => ({
-    clearUser
-  })
-}))
+const clearUser = vi.fn()
 
 function json (body: unknown, status = 200) {
   return Response.json(body, {
@@ -25,11 +20,13 @@ beforeEach(() => {
   document.body.append(host)
   globalThis.history.replaceState(null, '', '/decks/new')
   clearUser.mockReset()
+  setUnauthorizedHandler(clearUser)
 })
 
 afterEach(async () => {
   await act(() => render(null, host))
   host.remove()
+  setUnauthorizedHandler(null)
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })

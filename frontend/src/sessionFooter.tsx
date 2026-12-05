@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks'
-import { ApiError, logout } from './api'
+import { logout } from './api'
 import { useAuth } from './auth'
 import { isIosDevice, isStandaloneDisplay } from './platform'
 import { navigate } from './routes'
@@ -21,12 +21,7 @@ export function SessionFooter () {
       await logout()
       clearUser()
       navigate({ name: 'home' }, { replace: true })
-    } catch (error_) {
-      if (error_ instanceof ApiError && error_.status === 401) {
-        clearUser()
-        navigate({ name: 'home' }, { replace: true })
-        return
-      }
+    } catch {
       setError('Could not sign out. Try again.')
     } finally {
       setSigningOut(false)

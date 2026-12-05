@@ -1,6 +1,14 @@
 import { reportApiFailure } from './monitoring'
 import { showToast } from './toast'
 
+type UnauthorizedHandler = () => void
+
+let unauthorizedHandler: UnauthorizedHandler | null = null
+
+export function setUnauthorizedHandler (next: UnauthorizedHandler | null): void {
+  unauthorizedHandler = next
+}
+
 export class ApiError extends Error {
   status: number
 
@@ -74,7 +82,11 @@ function messageFromErrorBody (data: unknown): string {
   return fieldMessages.length > 0 ? fieldMessages.join(' ') : 'Request failed'
 }
 
-export async function apiRequest<T> (path: string, options: RequestOptions = {}): Promise<T> {
+async function sendRequest<T> (
+  path: string,
+  options: RequestOptions = {},
+  onUnauthorized?: UnauthorizedHandler | null
+): Promise<T> {
   const method = options.method ?? 'GET'
   const headers: Record<string, string> = {
     Accept: 'application/json'
@@ -118,10 +130,21 @@ export async function apiRequest<T> (path: string, options: RequestOptions = {})
     if (options.toast) {
       showToast(message)
     }
+    if (response.status === 401) {
+      onUnauthorized?.()
+    }
     throw new ApiError(response.status, message)
   }
 
   return response.status === 204 ? (undefined as T) : ((await response.json()) as T)
+}
+
+function notifyUnauthorized (): void {
+  unauthorizedHandler?.()
+}
+
+export function apiRequest<T> (path: string, options: RequestOptions = {}): Promise<T> {
+  return sendRequest<T>(path, options, notifyUnauthorized)
 }
 
 export async function isHealthy (): Promise<boolean> {
@@ -136,7 +159,7 @@ export async function isHealthy (): Promise<boolean> {
 }
 
 export function fetchMe (): Promise<AuthState> {
-  return apiRequest<AuthState>('/api/auth/me/')
+  return sendRequest<AuthState>('/api/auth/me/')
 }
 
 export function login (email: string, password: string): Promise<AuthUser> {
@@ -226,6 +249,16 @@ export function createSession (
   })
 }
 
+export function prefetchSession (
+  categoryId: number,
+  difficulties: Difficulty[]
+): Promise<StudySession> {
+  return sendRequest<StudySession>('/api/sessions/', {
+    method: 'POST',
+    body: { category_id: categoryId, difficulties }
+  })
+}
+
 export type CardGrade = 'hard' | 'easy'
 
 export async function rateCard (
@@ -234,7 +267,7 @@ export async function rateCard (
   lastPracticedAt: string
 ): Promise<void> {
   try {
-    await apiRequest('/api/ratings/', {
+    await sendRequest('/api/ratings/', {
       method: 'POST',
       body: { word_id: wordId, grade, last_practiced_at: lastPracticedAt }
     })
@@ -253,7 +286,7 @@ export function undoRating (
   lastPracticedAt: string,
   previous: CardProgress
 ): Promise<void> {
-  return apiRequest('/api/ratings/undo/', {
+  return sendRequest('/api/ratings/undo/', {
     method: 'POST',
     body: { word_id: wordId, last_practiced_at: lastPracticedAt, previous }
   })
@@ -267,7 +300,7 @@ export type FlagReason =
 
 export async function flagWord (wordId: number, reason: FlagReason): Promise<void> {
   try {
-    await apiRequest('/api/word-flags/', {
+    await sendRequest('/api/word-flags/', {
       method: 'POST',
       body: { word_id: wordId, reason }
     })
@@ -294,7 +327,7 @@ export function recordDeckCompletion (options: {
   difficulties: Difficulty[]
   clientId: string
 }): Promise<DeckCompletionResult> {
-  return apiRequest<DeckCompletionResult>('/api/learner-score/completions/', {
+  return sendRequest<DeckCompletionResult>('/api/learner-score/completions/', {
     method: 'POST',
     body: {
       difficulties: options.difficulties,

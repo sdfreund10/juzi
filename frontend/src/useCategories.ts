@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
-import { ApiError, fetchCategories, type Category } from './api'
+import { useEffect, useState } from 'preact/hooks'
+import { fetchCategories, type Category } from './api'
 import { useAuth } from './auth'
 import { startOfflinePrefetch, stopOfflinePrefetch } from './offlinePrefetch'
 import {
@@ -17,10 +17,8 @@ export function useCategories (): {
     categories: Category[] | null
     error: string | null
   }
-  const { user, offline, clearUser } = useAuth()
+  const { user, offline } = useAuth()
   const [online, setOnline] = useState<OnlineCategories | null>(null)
-  const clearUserRef = useRef(clearUser)
-  clearUserRef.current = clearUser
 
   useEffect(() => {
     if (!user) {
@@ -41,12 +39,8 @@ export function useCategories (): {
         writeOfflineCategories(rows)
         setOnline({ email, categories: rows, error: null })
         startOfflinePrefetch(rows, proficiencyLevel)
-      } catch (error_) {
+      } catch {
         if (isCancelled) return
-        if (error_ instanceof ApiError && error_.status === 401) {
-          clearUserRef.current()
-          return
-        }
         const cached = readOfflineCategories()
         if (cached) {
           setOnline({ email, categories: cached, error: null })

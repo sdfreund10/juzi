@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { ApiError, buildDeck, type DeckSize } from './api'
-import { useAuth } from './auth'
 import { Brand } from './brand'
 import { navigate } from './routes'
 
@@ -15,7 +14,6 @@ function fitPrompt (element: HTMLTextAreaElement) {
 }
 
 export function DeckNew () {
-  const { clearUser } = useAuth()
   const [prompt, setPrompt] = useState('')
   const [size, setSize] = useState<DeckSize>(40)
   const [error, setError] = useState<string | null>(null)
@@ -50,10 +48,6 @@ export function DeckNew () {
       navigate({ name: 'session-new', categoryId: deck.id }, { replace: true })
     } catch (error_) {
       if (!aliveRef.current) return
-      if (error_ instanceof ApiError && error_.status === 401) {
-        clearUser()
-        return
-      }
       setError(
         error_ instanceof ApiError && error_.message === NO_MATCH ? NO_MATCH : UNAVAILABLE
       )
