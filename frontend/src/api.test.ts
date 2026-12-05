@@ -122,46 +122,20 @@ describe('apiRequest', () => {
     )
   })
 
-  it('toasts when a request fails', async () => {
+  it('stays silent on HTTP and network failures', async () => {
     const toasts: string[] = []
     setToastHandler((message) => {
       toasts.push(message)
     })
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(jsonResponse(500, { detail: 'Server error' }))
-    )
-
-    await expect(
-      apiRequest('/api/ratings/', { method: 'POST', body: {}, toast: true })
-    ).rejects.toBeInstanceOf(ApiError)
-    expect(toasts).toEqual(['Server error'])
-  })
-
-  it('toasts when the network is unreachable', async () => {
-    const toasts: string[] = []
-    setToastHandler((message) => {
-      toasts.push(message)
-    })
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
-
-    await expect(
-      apiRequest('/api/ratings/', { method: 'POST', body: {}, toast: true })
-    ).rejects.toThrow('Failed to fetch')
-    expect(toasts).toEqual(['Could not reach the server.'])
-  })
-
-  it('does not toast by default', async () => {
-    const toasts: string[] = []
-    setToastHandler((message) => {
-      toasts.push(message)
-    })
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue(jsonResponse(500, { detail: 'Server error' }))
+      vi.fn()
+        .mockResolvedValueOnce(jsonResponse(500, { detail: 'Server error' }))
+        .mockRejectedValueOnce(new TypeError('Failed to fetch'))
     )
 
     await expect(apiRequest('/api/auth/me/')).rejects.toBeInstanceOf(ApiError)
+    await expect(apiRequest('/api/auth/me/')).rejects.toThrow('Failed to fetch')
     expect(toasts).toEqual([])
   })
 })
