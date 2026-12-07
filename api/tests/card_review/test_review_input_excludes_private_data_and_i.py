@@ -10,6 +10,11 @@ from api.services.card_review import (
     CardReviewFailed,
     review_card,
 )
+from api.services.card_review_schema import (
+    DICTIONARY_FIELDS,
+    OUTPUT_SCHEMA,
+    CardReviewResponseSerializer,
+)
 from api.tests.helpers.card_review_analysis import (
     run_change_form_analysis_visibility,
 )
@@ -75,3 +80,12 @@ def test_missing_api_key_is_not_configured() -> None:
 @pytest.mark.django_db
 def test_change_form_offers_analysis_only_to_editors_of_saved_words() -> None:
     run_change_form_analysis_visibility()
+
+
+def test_review_schema_forbids_dictionary_headword_suggestions() -> None:
+    suggestion_schema = OUTPUT_SCHEMA["json_schema"]["schema"]["properties"]["suggestions"]
+    serializer = CardReviewResponseSerializer()
+    suggestion_fields = set(serializer.fields["suggestions"].fields)
+    assert suggestion_schema["additionalProperties"] is False
+    assert set(DICTIONARY_FIELDS).isdisjoint(suggestion_schema["properties"])
+    assert set(DICTIONARY_FIELDS).isdisjoint(suggestion_fields)
