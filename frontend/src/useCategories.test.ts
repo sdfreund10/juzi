@@ -7,7 +7,7 @@ import {
   clearOfflineStore,
   writeOfflineCategories
 } from './offlineStore'
-import { useCategories } from './useCategories'
+import { useCategories, useCategory } from './useCategories'
 
 const auth = vi.hoisted(() => ({
   user: null as null | {
@@ -166,4 +166,37 @@ it('derives offline category rows from cached decks when the list was never load
   expect(latest.categories).not.toEqual([])
   expect(latest.categories?.[0]?.name).toBe('Only deck')
   expect(latest.error).toBeNull()
+})
+
+it('marks useCategory missing only when a loaded list has no matching id', async () => {
+  let categoryState: ReturnType<typeof useCategory> | null = null
+  function CategoryProbe ({ id }: { id: number }) {
+    categoryState = useCategory(id)
+    return null
+  }
+
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(json({ detail: 'nope' }, 500))))
+  await act(() => render(h(CategoryProbe, { id: 99 }), host))
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  })
+  expect(categoryState).toEqual({
+    category: null,
+    ready: false,
+    missing: false,
+    error: 'Could not load decks. Try again.'
+  })
+
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(json([category(1, 'Food')]))))
+  await act(() => render(null, host))
+  await act(() => render(h(CategoryProbe, { id: 99 }), host))
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  })
+  expect(categoryState).toEqual({
+    category: null,
+    ready: true,
+    missing: true,
+    error: null
+  })
 })

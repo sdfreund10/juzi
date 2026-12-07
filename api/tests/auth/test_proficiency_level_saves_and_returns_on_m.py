@@ -19,6 +19,12 @@ def _anonymous_probe(request):
 
 @pytest.mark.django_db
 def test_proficiency_level_saves_and_returns_on_me(client: APIClient, user: User) -> None:
+    Word.objects.create(
+        chinese="學",
+        simplified="学",
+        pinyin="xué",
+        english_basic="study",
+    )
     headers = _csrf_headers(client)
     client.post(
         reverse("auth-login"),
@@ -40,6 +46,7 @@ def test_proficiency_level_saves_and_returns_on_me(client: APIClient, user: User
         "proficiency_level": "expert",
     }
     assert Learner.objects.get(user=user).proficiency_level == Learner.ProficiencyLevel.EXPERT
+    assert not UserWord.objects.filter(user=user).exists()
 
     me_response = client.get(reverse("auth-me"))
     assert me_response.json()["proficiency_level"] == "expert"
