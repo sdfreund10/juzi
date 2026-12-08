@@ -2,12 +2,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   ApiError,
   apiRequest,
-  isHealthy,
   fetchLearnerScore,
+  fetchMe,
   flagWord,
+  isHealthy,
   login,
+  prefetchSession,
   rateCard,
-  recordDeckCompletion
+  recordDeckCompletion,
+  setUnauthorizedHandler
 } from './api'
 import { setToastHandler } from './toast'
 
@@ -15,6 +18,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   document.cookie = 'csrftoken=; Max-Age=0; path=/'
   setToastHandler(null)
+  setUnauthorizedHandler(null)
 })
 
 function jsonResponse (status: number, body: unknown): Response {
@@ -137,6 +141,41 @@ describe('apiRequest', () => {
     await expect(apiRequest('/api/auth/me/')).rejects.toBeInstanceOf(ApiError)
     await expect(apiRequest('/api/auth/me/')).rejects.toThrow('Failed to fetch')
     expect(toasts).toEqual([])
+  })
+
+  it('invokes the unauthorized handler on 401 and ignores other statuses', async () => {
+    const onUnauthorized = vi.fn()
+    setUnauthorizedHandler(onUnauthorized)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn()
+        .mockResolvedValueOnce(jsonResponse(500, { detail: 'Server error' }))
+        .mockResolvedValueOnce(jsonResponse(401, { detail: 'Authentication credentials were not provided.' }))
+    )
+
+    await expect(apiRequest('/api/sessions/')).rejects.toMatchObject({ status: 500 })
+    expect(onUnauthorized).not.toHaveBeenCalled()
+
+    await expect(apiRequest('/api/sessions/')).rejects.toMatchObject({ status: 401 })
+    expect(onUnauthorized).toHaveBeenCalledOnce()
+  })
+
+  it('keeps in-study and passive calls from triggering sign-out on 401', async () => {
+    const onUnauthorized = vi.fn()
+    setUnauthorizedHandler(onUnauthorized)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(() => Promise.resolve(jsonResponse(401, { detail: 'Unauthorized' })))
+    )
+
+    await expect(fetchMe()).rejects.toMatchObject({ status: 401 })
+    await expect(prefetchSession(1, ['novice'])).rejects.toMatchObject({ status: 401 })
+    await expect(rateCard(1, 'easy', '2026-10-15T12:00:00.000Z')).rejects.toMatchObject({ status: 401 })
+    await expect(flagWord(1, 'other')).rejects.toMatchObject({ status: 401 })
+    await expect(
+      recordDeckCompletion({ difficulties: ['novice'], clientId: 'abc' })
+    ).rejects.toMatchObject({ status: 401 })
+    expect(onUnauthorized).not.toHaveBeenCalled()
   })
 })
 

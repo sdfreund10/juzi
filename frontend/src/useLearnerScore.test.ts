@@ -1,7 +1,7 @@
 import { h, render } from 'preact'
 import { act } from 'preact/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { LearnerScoreSnapshot } from './api'
+import { setUnauthorizedHandler, type LearnerScoreSnapshot } from './api'
 import { useLearnerScore } from './useLearnerScore'
 
 const auth = vi.hoisted(() => ({
@@ -17,8 +17,7 @@ const auth = vi.hoisted(() => ({
 vi.mock('./auth', () => ({
   useAuth: () => ({
     user: auth.user,
-    offline: auth.offline,
-    clearUser: auth.clearUser
+    offline: auth.offline
   })
 }))
 
@@ -44,12 +43,14 @@ beforeEach(() => {
   }
   auth.offline = false
   auth.clearUser.mockReset()
+  setUnauthorizedHandler(auth.clearUser)
   latest = { snapshot: null }
 })
 
 afterEach(async () => {
   await act(() => render(null, host))
   host.remove()
+  setUnauthorizedHandler(null)
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })

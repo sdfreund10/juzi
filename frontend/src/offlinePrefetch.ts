@@ -1,5 +1,5 @@
 import {
-  createSession,
+  prefetchSession,
   type Category,
   type Difficulty,
   type ProficiencyLevel
@@ -70,7 +70,7 @@ async function runFill (
     }
 
     try {
-      const session = await createSession(categoryId, [proficiency])
+      const session = await prefetchSession(categoryId, [proficiency])
       if (generation !== fillGeneration) return
       if (session.cards.length === 0) continue
       if (offlineDeckCount() >= OFFLINE_DECK_LIMIT) return
