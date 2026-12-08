@@ -108,7 +108,7 @@ The most important quality of written code is simplicity and readability. Write 
 - Keep the study shell within the dynamic viewport height. Header and grade zones do not shrink; only the card content scrolls. Reset that scroll when the card is revealed or graded.
 - Change word admin state with named submit buttons on the stock Django admin change form. Prefer server-rendered admin templates. Do not add custom admin URLs, views, confirmation templates, or admin JavaScript for unflag, archive, restore, or card analysis.
 - Soft-delete words with `archived_at`. Practice surfaces use `Word.objects.active()`.
-- Keep OpenRouter JSON-schema wrapping and chat JSON parsing in `api.services.openrouter`, shared by word review and card prep.
+- Keep OpenRouter URL, JSON-schema wrapping, chat JSON parsing, and app POST calls in `api.services.openrouter` (enforced by `JUZ001`/`JUZ002`).
 
 ## Tests
 

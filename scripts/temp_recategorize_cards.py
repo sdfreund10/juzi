@@ -15,6 +15,10 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 from card_files import write_rows  # noqa: E402
 from card_recategorize.analyze import OPENROUTER_API_KEY  # noqa: E402
 from card_recategorize.normalize import (  # noqa: E402
@@ -24,7 +28,6 @@ from card_recategorize.normalize import (  # noqa: E402
 )
 from card_recategorize.process import DEFAULT_WORKERS, process_cards  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_IN = ROOT / "data" / "hsk" / "prepped_cards.json"
 
 
