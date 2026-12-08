@@ -43,10 +43,6 @@ export type AuthState =
 type RequestOptions = {
   method?: string
   body?: unknown
-  /**
-  Toast the failure. Off by default so screens with their own error UI stay silent.
-  */
-  toast?: boolean
 }
 
 function messageFromErrorBody (data: unknown): string {
@@ -113,9 +109,6 @@ async function sendRequest<T> (
     })
   } catch (error) {
     reportApiFailure(method, path)
-    if (options.toast) {
-      showToast('Could not reach the server.')
-    }
     throw error
   }
 
@@ -126,9 +119,6 @@ async function sendRequest<T> (
       message = messageFromErrorBody(await response.json())
     } catch {
       // ignore non-JSON error bodies
-    }
-    if (options.toast) {
-      showToast(message)
     }
     if (response.status === 401) {
       onUnauthorized?.()

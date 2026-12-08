@@ -101,7 +101,7 @@ The most important quality of written code is simplicity and readability. Write 
 - Ship the installable PWA as static files. The service worker caches the app shell only (never `/api` or `/admin`) and registers from production builds only. Do not add `vite-plugin-pwa`. Do not record study session timing while offline.
 - Keep route parsing and navigation in hooks and `routes.ts`. Screens own their links and loading states. Keep session and category fetch state on the screen instead of lifting it into `App` and passing navigation callbacks down.
 - Share session user state with `AuthProvider` and `useAuth`. `apiRequest` clears the user on 401 via `AuthProvider`.
-- Leave `apiRequest` silent on failure. Toast an API error only for a call that has no error UI on the page. Keep learner-facing study save failures in `rateCard` so raw API wording stays out of study toasts.
+- Toast an API error only in a wrapper for a call with no page error UI (like `rateCard` and `flagWord`), using learner-facing copy rather than raw API wording.
 - Load category lists from the API. Do not hardcode topic names in the frontend. When a category fetch fails, leave `categories` null and set an error; do not replace the failure with `[]`. `missing` means a loaded list with no matching id. Offline, if the list was never loaded, derive rows from cached decks; with nothing cached, set an error and leave `categories` null.
 - Keep difficulty-band HSK levels in `DIFFICULTY_HSK_LEVEL_MAP` and annotate category counts from that map. Do not copy the bands onto `Category`.
 - Name study chrome "session", not "sitting", in component names and aria labels.
