@@ -14,7 +14,7 @@ const OPTIONS: { id: ProficiencyLevel; label: string; detail: string }[] = [
 const FIELD_NAME = 'proficiency_level'
 
 export function ProficiencyStep () {
-  const { user, setUser, clearUser } = useAuth()
+  const { user, setUser } = useAuth()
   const current = user?.proficiency_level ?? null
   const isEdit = current !== null
 
@@ -34,10 +34,6 @@ export function ProficiencyStep () {
       setUser(nextUser)
       navigate({ name: 'home' }, { replace: !isEdit })
     } catch (error_) {
-      if (error_ instanceof ApiError && error_.status === 401) {
-        clearUser()
-        return
-      }
       setError(
         error_ instanceof ApiError && error_.status === 400
           ? error_.message
